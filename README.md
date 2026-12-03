@@ -23,6 +23,8 @@
 Lean 4 versions of selected `clojure.core` functions, with machine-checked laws.
 LeanClove works on ordinary Lean lists, options, and hash maps, and depends only on Lean's standard library.
 
+The name pairs `lean` with `clove`, derived from Clojure.
+
 ```lean
 import LeanClove
 
