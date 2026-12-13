@@ -5,7 +5,7 @@
 <p align="center"><strong>clojure.core functions for Lean 4, with proofs</strong></p>
 
 <p align="center">
-  <a href="https://github.com/conao3/lean-leanclove/actions/workflows/ci.yml"><img src="https://github.com/conao3/lean-leanclove/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/conao3/lean-leanclove/actions/workflows/ci.yml"><img src="https://github.com/conao3/lean-leanclove/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/conao3/lean-leanclove" alt="License: Apache-2.0"></a>
   <a href="lean-toolchain"><img src="https://img.shields.io/badge/Lean-v4.35.0-blue" alt="Lean v4.35.0"></a>
   <a href="https://github.com/conao3/lean-leanclove/stargazers"><img src="https://img.shields.io/github/stars/conao3/lean-leanclove?style=flat" alt="GitHub stars"></a>
@@ -45,7 +45,7 @@ Use Lean `leanprover/lean4:v4.35.0`. Add the following to your project's `lakefi
 [[require]]
 name = "leanclove"
 git = "https://github.com/conao3/lean-leanclove.git"
-rev = "main"
+rev = "master"
 ```
 
 Run `lake update leanclove`, then `import LeanClove`. Pin `rev` to a commit for reproducible builds.
