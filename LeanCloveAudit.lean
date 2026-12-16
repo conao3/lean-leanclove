@@ -1,0 +1,25 @@
+import Lean
+import LeanCloveTest
+
+open Lean Elab Command
+
+-- Inspect project declarations (including private ones), not every imported library declaration.
+run_cmd do
+  let env ← getEnv
+  let declarations := env.constants.fold (init := #[]) fun names name _ =>
+    match env.getModuleIdxFor? name with
+    | some i =>
+      let mod := env.header.moduleNames[i]!
+      if (`LeanClove).isPrefixOf mod || mod == `LeanCloveTest then names.push name else names
+    | none => names
+  if declarations.isEmpty then
+    throwError "No LeanClove declarations found to audit"
+  let permitted := [`propext, `Classical.choice, `Quot.sound]
+  let mut clean := true
+  for name in declarations do
+    let unexpected := (← collectAxioms name).filter fun axiomName => !permitted.contains axiomName
+    unless unexpected.isEmpty do
+      logError m!"{name} depends on unexpected axioms: {unexpected}"
+      clean := false
+  if clean then
+    logInfo m!"Audited {declarations.size} LeanClove declarations: 0 proof holes or unexpected axioms."

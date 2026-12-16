@@ -28,6 +28,7 @@ The name pairs `lean` with `clove`, derived from Clojure.
 ```lean
 import LeanClove
 
+#eval LeanClove.splitWith (· < 3) [1, 2, 3, 1]  -- ([1, 2], [3, 1])
 #eval LeanClove.partitionAll 2 [1, 2, 3, 4, 5]  -- [[1, 2], [3, 4], [5]]
 #eval LeanClove.reductions (· + ·) 0 [1, 2, 3]  -- [0, 1, 3, 6]
 #eval LeanClove.get (LeanClove.frequencies ["a", "b", "a"]) "a"  -- some 2
@@ -55,16 +56,18 @@ Run `lake update leanclove`, then `import LeanClove`. Pin `rev` to a commit for 
 | Area | Functions | Laws |
 | --- | --- | --- |
 | List access and construction | `first`, `rest`, `next`, `cons`, `conj`, `concat`, `last`, `butlast`, `nth` | Constructor/accessor laws, concatenation associativity, and absence on out-of-range indices |
-| Slices and chunks | `take`, `drop`, `takeWhile`, `dropWhile`, `partition`, `partitionAll`, `interleave`, `interpose` | Take/drop reconstruction, chunk reconstruction and full chunk size, interleave and interpose lengths |
+| Slices and chunks | `take`, `drop`, `takeWhile`, `dropWhile`, `splitAt`, `splitWith`, `partition`, `partitionAll`, `interleave`, `interpose` | Reconstruction, split lengths and predicate boundary, full chunk size, interleave and interpose lengths |
 | Transformations and queries | `distinct`, `dedupe`, `mapcat`, `keep`, `mapIndexed`, `keepIndexed`, `reductions`, `some`, `every?`, `notAny?` | Distinct preserves membership without duplicates; reductions has one entry per prefix and ends at the fold result; append, length, and predicate laws |
 | Finite generators | `iterate`, `repeat`, `range` | Each produces exactly the requested number of elements |
-| Maps and aggregations | `get`, `assoc`, `dissoc`, `update`, `merge`, `selectKeys`, `zipmap`, `groupBy`, `frequencies` | Lookup laws, stable groups match filtered input, frequency lookup counts occurrences and all counts sum to the input length |
+| Maps and aggregations | `get`, `assoc`, `dissoc`, `update`, `merge`, `selectKeys`, `zipmap`, `groupBy`, `frequencies` | Lookup laws (including the last matching pair for `zipmap`), stable groups match filtered input, frequency lookup counts occurrences and all counts sum to the input length |
 | Function helpers | `identity`, `constantly`, `comp`, `partial`, `complement`, `fnil`, `juxt` | Composition laws, partial application, double complement, fallback and length laws |
 
 The functions are typed and eager, and work on finite values instead of Clojure's lazy sequences and dynamic runtime.
 `first`, `next`, `last`, `nth`, and `get` use `Option` for absence. `keep` and `some` accept
 `Option`-valued callbacks; they count `Option.some false` as a present result, where Clojure would treat `false` as falsey.
 Predicates use `Bool`. `conj` prepends to lists, and `concat` and `interleave` are binary.
+`splitAt n xs` returns the first `n` elements and the remainder, or `(xs, [])` when `n` exceeds the length.
+`splitWith p xs` returns the longest prefix satisfying `p` and the remainder, starting at the first element that fails `p`.
 `partition` and `partitionAll` use non-overlapping chunks and return no chunks for size zero.
 `partition` drops a short final chunk; `partitionAll` retains it.
 `interleave` and `zipmap` stop at the shorter list; duplicate keys in `zipmap` use the last paired value.
@@ -75,8 +78,9 @@ Predicates use `Bool`. `conj` prepends to lists, and `concat` and `interleave` a
 ## Development
 
 ```sh
-nix develop -c make check  # format check, reject proof placeholders, build, run Lean guards
-nix build                  # build and test in the Nix sandbox
+nix develop -c make check  # check formatting, build, run Lean guards, audit proofs
+nix develop -c make audit  # check for proof placeholders and unexpected kernel axioms
+nix build                  # build, test, and audit in the Nix sandbox
 ```
 
 With Lean 4.35.0 on your `PATH`, you can also use `lake build` and `lake test` without Nix.

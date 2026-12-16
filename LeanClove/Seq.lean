@@ -55,6 +55,68 @@ def dropWhile (p : α → Bool) (xs : List α) : List α := xs.dropWhile p
 @[simp] theorem length_drop (n : Nat) (xs : List α) :
     (drop n xs).length = xs.length - n := List.length_drop
 
+/-- Split at index `n`. If the list has fewer than `n` elements, the suffix is empty. -/
+def splitAt (n : Nat) (xs : List α) : List α × List α := List.splitAt n xs
+
+/-- Split before the first element that fails the predicate, keeping it in the suffix. -/
+def splitWith (p : α → Bool) (xs : List α) : List α × List α := xs.span p
+
+theorem splitAt_eq (n : Nat) (xs : List α) :
+    splitAt n xs = (take n xs, drop n xs) :=
+  List.splitAt_eq
+
+@[simp] theorem splitAt_append (n : Nat) (xs : List α) :
+    (splitAt n xs).1 ++ (splitAt n xs).2 = xs := by
+  rw [splitAt_eq]
+  exact take_append_drop n xs
+
+@[simp] theorem length_splitAt_prefix (n : Nat) (xs : List α) :
+    (splitAt n xs).1.length = min n xs.length := by
+  rw [splitAt_eq]
+  exact length_take n xs
+
+@[simp] theorem length_splitAt_suffix (n : Nat) (xs : List α) :
+    (splitAt n xs).2.length = xs.length - n := by
+  rw [splitAt_eq]
+  exact length_drop n xs
+
+private theorem span_loop_eq (p : α → Bool) (xs acc : List α) :
+    List.span.loop p xs acc = (acc.reverse ++ takeWhile p xs, dropWhile p xs) := by
+  induction xs generalizing acc with
+  | nil => simp [List.span.loop, takeWhile, dropWhile]
+  | cons x xs ih =>
+    cases h : p x <;>
+      simp [List.span.loop, takeWhile, dropWhile, h, ih, List.reverse_cons, List.append_assoc]
+
+theorem splitWith_eq (p : α → Bool) (xs : List α) :
+    splitWith p xs = (takeWhile p xs, dropWhile p xs) := by
+  simp [splitWith, List.span, span_loop_eq]
+
+@[simp] theorem splitWith_append (p : α → Bool) (xs : List α) :
+    (splitWith p xs).1 ++ (splitWith p xs).2 = xs := by
+  rw [splitWith_eq]
+  exact takeWhile_append_dropWhile p xs
+
+@[simp] theorem all_splitWith_prefix (p : α → Bool) (xs : List α) :
+    (splitWith p xs).1.all p = true := by
+  rw [splitWith_eq]
+  exact List.all_takeWhile
+
+theorem splitWith_suffix_head (p : α → Bool) {xs rest : List α} {x : α}
+    (h : (splitWith p xs).2 = x :: rest) : p x = false := by
+  rw [splitWith_eq] at h
+  change xs.dropWhile p = x :: rest at h
+  induction xs with
+  | nil => simp at h
+  | cons y ys ih =>
+    cases hy : p y with
+    | false =>
+      simp [hy] at h
+      simpa [← h.1] using hy
+    | true =>
+      apply ih
+      simpa [List.dropWhile_cons, hy] using h
+
 /-- Non-overlapping chunks, including a short final chunk. A size of zero gives no chunks. -/
 def partitionAll (n : Nat) (xs : List α) : List (List α) :=
   match n, xs with
@@ -127,6 +189,20 @@ private def dedupeAfter [BEq α] (prev : α) : List α → List α
 def dedupe [BEq α] : List α → List α
   | [] => []
   | x :: xs => x :: dedupeAfter x xs
+
+private theorem eraseRepsBy_loop_eq [BEq α] (prev : α) (xs acc : List α) :
+    List.eraseRepsBy.loop (· == ·) prev xs acc =
+      acc.reverse ++ prev :: dedupeAfter prev xs := by
+  induction xs generalizing prev acc with
+  | nil => simp [List.eraseRepsBy.loop, dedupeAfter]
+  | cons x xs ih =>
+    cases h : prev == x <;>
+      simp [List.eraseRepsBy.loop, dedupeAfter, h, ih, List.reverse_cons, List.append_assoc]
+
+-- Use the standard library's tail-recursive loop at runtime without changing the proof API.
+@[csimp] private theorem dedupe_eq_eraseReps : @dedupe = @List.eraseReps := by
+  funext α _ xs
+  cases xs <;> simp [dedupe, List.eraseReps, List.eraseRepsBy, eraseRepsBy_loop_eq]
 
 private theorem dedupeAfter_sublist [BEq α] (prev : α) (xs : List α) :
     List.Sublist (dedupeAfter prev xs) xs := by

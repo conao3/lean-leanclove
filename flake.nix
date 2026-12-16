@@ -32,6 +32,7 @@
                 ./LeanClove.lean
                 ./LeanClove
                 ./LeanCloveTest.lean
+                ./LeanCloveAudit.lean
                 ./Makefile
                 ./LICENSE
               ];
@@ -40,7 +41,7 @@
             buildPhase = ''
               runHook preBuild
               export HOME="$TMPDIR"
-              make proof-check test
+              make audit
               runHook postBuild
             '';
             installPhase = ''

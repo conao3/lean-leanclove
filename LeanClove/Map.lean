@@ -73,6 +73,13 @@ theorem get_selectKeys [LawfulBEq κ] (m : HashMap κ α) (keys : List κ) (key 
         cases hv : get m key <;> simp_all
   simpa [selectKeys, get, Option.or_none] using get_fold ∅
 
+/-- Look up the last matching key-value pair; elements beyond the shorter input are ignored. -/
+theorem get_zipmap [LawfulBEq κ] (keys : List κ) (values : List α) (key : κ) :
+    get (zipmap keys values) key =
+      (keys.zip values).findSomeRev? fun (k, v) => if k == key then Option.some v else none := by
+  rw [zipmap, HashMap.ofList_eq_insertMany_empty, get, HashMap.getElem?_insertMany_list]
+  simp
+
 theorem get_zipmap_of_mem [LawfulBEq κ] {keys : List κ} {values : List α}
     {key : κ} {value : α}
     (distinctKeys : (keys.zip values).Pairwise fun a b => (a.1 == b.1) = false)
