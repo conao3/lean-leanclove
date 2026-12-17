@@ -5,6 +5,8 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
     flake-parts.url = "github:hercules-ci/flake-parts";
     treefmt-nix.url = "github:numtide/treefmt-nix";
+    leankeel.url = "github:conao3/rust-leankeel/a5815bf6a1432902444e14514e26b9421ea0a1f0";
+    leankeel.inputs.nixpkgs.follows = "nixpkgs";
   };
 
   outputs =
@@ -18,7 +20,12 @@
       ];
 
       perSystem =
-        { pkgs, config, ... }:
+        {
+          pkgs,
+          config,
+          system,
+          ...
+        }:
         {
           packages.default = pkgs.stdenv.mkDerivation {
             pname = "leanclove";
@@ -34,10 +41,14 @@
                 ./LeanCloveTest.lean
                 ./LeanCloveAudit.lean
                 ./Makefile
+                ./leankeel.toml
                 ./LICENSE
               ];
             };
-            nativeBuildInputs = [ pkgs.lean4 ];
+            nativeBuildInputs = [
+              pkgs.lean4
+              inputs.leankeel.packages.${system}.default
+            ];
             buildPhase = ''
               runHook preBuild
               export HOME="$TMPDIR"
@@ -61,6 +72,7 @@
           devShells.default = pkgs.mkShell {
             packages = [
               pkgs.lean4
+              inputs.leankeel.packages.${system}.default
               config.treefmt.build.wrapper
             ];
           };

@@ -3,7 +3,8 @@
 .PHONY: build test format format-check proof-check audit check
 
 build:
-	lake build
+	lake build --wfail LeanClove LeanCloveTest
+	leankeel --output text source check-source --config leankeel.toml --paths LeanClove.lean LeanClove LeanCloveTest.lean LeanCloveAudit.lean
 
 test: build
 	lake test

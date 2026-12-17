@@ -83,6 +83,8 @@ nix develop -c make audit  # check for proof placeholders and unexpected kernel 
 nix build                  # build, test, and audit in the Nix sandbox
 ```
 
+`make audit` builds the library and tests with warnings as errors and runs leankeel on the library, tests and axiom audit. The six rules in `leankeel.toml` reject proof holes, custom and nonstandard axioms, unsafe declarations, external declarations and `implementedBy` overrides.
+
 With Lean 4.35.0 on your `PATH`, you can also use `lake build` and `lake test` without Nix.
 
 ## License
