@@ -1,6 +1,6 @@
 import Std.Data.HashMap
 
-namespace LeanClove
+namespace Leanclove
 
 open Std (HashMap)
 
@@ -183,4 +183,4 @@ theorem sum_frequencies [LawfulBEq α] (xs : List α) :
 
 end
 
-end LeanClove
+end Leanclove

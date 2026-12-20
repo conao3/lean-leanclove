@@ -1,6 +1,6 @@
 import Std
 
-namespace LeanClove
+namespace Leanclove
 
 def first (xs : List α) : Option α := xs.head?
 def rest (xs : List α) : List α := xs.tail
@@ -262,7 +262,7 @@ def range (n : Nat) : List Nat := List.range n
   | zero => rfl
   | succ n ih => simp [iterate, ih]
 
-@[simp] theorem length_repeat (n : Nat) (x : α) : (LeanClove.«repeat» n x).length = n :=
+@[simp] theorem length_repeat (n : Nat) (x : α) : (Leanclove.«repeat» n x).length = n :=
   List.length_replicate
 
 @[simp] theorem length_range (n : Nat) : (range n).length = n := List.length_range
@@ -281,4 +281,4 @@ theorem every_eq_true_iff (p : α → Bool) (xs : List α) :
 theorem notAny_eq_true_iff (p : α → Bool) (xs : List α) :
     notAny? p xs = true ↔ ∀ x ∈ xs, p x = false := by simp [notAny?, List.any_eq_false]
 
-end LeanClove
+end Leanclove

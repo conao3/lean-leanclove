@@ -1,6 +1,6 @@
-import LeanClove
+import Leanclove
 
-namespace LeanClove.Test
+namespace Leanclove.Test
 
 #guard first ([] : List Nat) == none
 #guard first (cons 1 [2, 3]) == Option.some 1
@@ -55,10 +55,10 @@ namespace LeanClove.Test
 #guard reductions (· + ·) 10 ([] : List Nat) == [10]
 #guard iterate 4 (· * 2) 1 == [1, 2, 4, 8]
 #guard iterate 0 (· * 2) 1 == []
-#guard LeanClove.repeat 3 "x" == ["x", "x", "x"]
+#guard Leanclove.repeat 3 "x" == ["x", "x", "x"]
 #guard range 4 == [0, 1, 2, 3]
-#guard LeanClove.some (fun n => if n > 1 then Option.some n else none) [1, 2, 3] == Option.some 2
-#guard LeanClove.some (fun n => Option.some (n == 1)) [0, 1] == Option.some false
+#guard Leanclove.some (fun n => if n > 1 then Option.some n else none) [1, 2, 3] == Option.some 2
+#guard Leanclove.some (fun n => Option.some (n == 1)) [0, 1] == Option.some false
 #guard every? (· < 3) [0, 2]
 #guard every? (fun _ => false) ([] : List Nat)
 #guard notAny? (· > 3) [1, 2, 3]
@@ -112,11 +112,11 @@ private instance : Hashable SelectionKey where
 #guard identity 7 == 7
 #guard constantly "fixed" true == "fixed"
 #guard comp (· * 3) (· + 1) 2 == 9
-#guard LeanClove.partial Nat.sub 10 3 == 7
+#guard Leanclove.partial Nat.sub 10 3 == 7
 #guard complement (· == 1) 2
 #guard fnil (· + 1) 10 none == 11
 #guard fnil (· + 1) 10 (Option.some 7) == 8
 #guard !(fnil id true (Option.some false))
 #guard juxt [(· + 1), (· * 3)] 2 == [3, 6]
 
-end LeanClove.Test
+end Leanclove.Test

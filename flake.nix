@@ -36,10 +36,10 @@
                 ./lakefile.toml
                 ./lake-manifest.json
                 ./lean-toolchain
-                ./LeanClove.lean
-                ./LeanClove
-                ./LeanCloveTest.lean
-                ./LeanCloveAudit.lean
+                ./Leanclove.lean
+                ./Leanclove
+                ./LeancloveTest.lean
+                ./LeancloveAudit.lean
                 ./Makefile
                 ./leankeel.toml
                 ./LICENSE
@@ -58,7 +58,7 @@
             installPhase = ''
               runHook preInstall
               mkdir -p "$out"
-              cp -r LeanClove.lean LeanClove lakefile.toml lake-manifest.json lean-toolchain LICENSE "$out/"
+              cp -r Leanclove.lean Leanclove lakefile.toml lake-manifest.json lean-toolchain LICENSE "$out/"
               cp -r .lake/build "$out/build"
               runHook postInstall
             '';

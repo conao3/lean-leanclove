@@ -1,10 +1,10 @@
 name = "leanclove"
 version = "0.1.0"
-defaultTargets = ["LeanClove"]
-testDriver = "LeanCloveTest"
+defaultTargets = ["Leanclove"]
+testDriver = "LeancloveTest"
 
 [[lean_lib]]
-name = "LeanClove"
+name = "Leanclove"
 
 [[lean_lib]]
-name = "LeanCloveTest"
+name = "LeancloveTest"

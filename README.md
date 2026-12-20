@@ -21,21 +21,21 @@
 # leanclove
 
 Lean 4 versions of selected `clojure.core` functions, with machine-checked laws.
-LeanClove works on ordinary Lean lists, options, and hash maps, and depends only on Lean's standard library.
+leanclove works on ordinary Lean lists, options, and hash maps, and depends only on Lean's standard library.
 
 The name pairs `lean` with `clove`, derived from Clojure.
 
 ```lean
-import LeanClove
+import Leanclove
 
-#eval LeanClove.splitWith (· < 3) [1, 2, 3, 1]  -- ([1, 2], [3, 1])
-#eval LeanClove.partitionAll 2 [1, 2, 3, 4, 5]  -- [[1, 2], [3, 4], [5]]
-#eval LeanClove.reductions (· + ·) 0 [1, 2, 3]  -- [0, 1, 3, 6]
-#eval LeanClove.get (LeanClove.frequencies ["a", "b", "a"]) "a"  -- some 2
+#eval Leanclove.splitWith (· < 3) [1, 2, 3, 1]  -- ([1, 2], [3, 1])
+#eval Leanclove.partitionAll 2 [1, 2, 3, 4, 5]  -- [[1, 2], [3, 4], [5]]
+#eval Leanclove.reductions (· + ·) 0 [1, 2, 3]  -- [0, 1, 3, 6]
+#eval Leanclove.get (Leanclove.frequencies ["a", "b", "a"]) "a"  -- some 2
 
 example (n : Nat) (xs : List Nat) :
-    LeanClove.take n xs ++ LeanClove.drop n xs = xs :=
-  LeanClove.take_append_drop n xs
+    Leanclove.take n xs ++ Leanclove.drop n xs = xs :=
+  Leanclove.take_append_drop n xs
 ```
 
 ## Install
@@ -49,7 +49,7 @@ git = "https://github.com/conao3/lean-leanclove.git"
 rev = "master"
 ```
 
-Run `lake update leanclove`, then `import LeanClove`. Pin `rev` to a commit for reproducible builds.
+Run `lake update leanclove`, then `import Leanclove`. Pin `rev` to a commit for reproducible builds.
 
 ## Functions and proofs
 

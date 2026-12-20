@@ -1,4 +1,4 @@
-namespace LeanClove
+namespace Leanclove
 
 def identity (x : α) : α := x
 def constantly (x : α) (_ : β) : α := x
@@ -15,7 +15,7 @@ theorem comp_assoc (f : γ → δ) (g : β → γ) (h : α → β) :
 
 @[simp] theorem constantly_apply (x : α) (y : β) : constantly x y = x := rfl
 @[simp] theorem partial_apply (f : α → β → γ) (x : α) (y : β) :
-    LeanClove.«partial» f x y = f x y := rfl
+    Leanclove.«partial» f x y = f x y := rfl
 
 @[simp] theorem complement_complement (p : α → Bool) : complement (complement p) = p := by
   funext x
@@ -29,4 +29,4 @@ theorem comp_assoc (f : γ → δ) (g : β → γ) (h : α → β) :
     (juxt fs x).length = fs.length :=
   List.length_map _
 
-end LeanClove
+end Leanclove
