@@ -47,6 +47,9 @@ namespace Leanclove.Test
 #guard dedupe [3, 3, 1, 3, 3, 2, 2] == [3, 1, 3, 2]
 #guard dedupe ([] : List Nat) == []
 #guard (dedupe (range 100000)).length == 100000
+#guard (partitionAll 1 (range 100000)).length == 100000
+#guard (interleave (range 100000) (range 100000)).length == 200000
+#guard (iterate 100000 (fun n => n + 1) 0).length == 100000
 #guard mapcat (fun n => [n, n + 1]) [1, 3] == [1, 2, 3, 4]
 #guard keep (fun n => if n == 2 then none else Option.some false) [1, 2, 3] == [false, false]
 #guard mapIndexed (· + ·) [10, 20, 30] == [10, 21, 32]

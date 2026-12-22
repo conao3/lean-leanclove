@@ -126,6 +126,59 @@ def partitionAll (n : Nat) (xs : List α) : List (List α) :=
 termination_by xs.length
 decreasing_by simp [drop]; omega
 
+private def partitionAllGo (step rem : Nat) (xs cur : List α) (acc : List (List α)) :
+    List (List α) :=
+  match xs with
+  | [] =>
+    match cur with
+    | [] => acc.reverse
+    | _ :: _ => (cur.reverse :: acc).reverse
+  | x :: xs =>
+    match rem with
+    | 0 => partitionAllGo step step xs [] ((x :: cur).reverse :: acc)
+    | rem + 1 => partitionAllGo step rem xs (x :: cur) acc
+
+private def partitionAllTR (n : Nat) (xs : List α) : List (List α) :=
+  match n with
+  | 0 => []
+  | step + 1 => partitionAllGo step step xs [] []
+
+private theorem partitionAllGo_eq (step rem : Nat) (xs cur : List α) (acc : List (List α))
+    (h : cur ≠ [] ∨ xs ≠ []) :
+    partitionAllGo step rem xs cur acc =
+      acc.reverse ++ (cur.reverse ++ take (rem + 1) xs) ::
+        partitionAll (step + 1) (drop (rem + 1) xs) := by
+  induction xs generalizing rem cur acc with
+  | nil =>
+    cases cur with
+    | nil => simp at h
+    | cons c cs => simp [partitionAllGo, take, drop, partitionAll]
+  | cons x xs ih =>
+    cases rem with
+    | zero =>
+      cases xs with
+      | nil =>
+        simp [partitionAllGo, take, drop, partitionAll, List.reverse_cons]
+      | cons y ys =>
+        rw [partitionAllGo, ih step [] ((x :: cur).reverse :: acc) (Or.inr (List.cons_ne_nil y ys))]
+        simp [take, drop, List.reverse_cons, List.append_assoc]
+        rw [partitionAll]
+        rfl
+    | succ rem =>
+      rw [partitionAllGo, ih rem (x :: cur) acc (Or.inl (List.cons_ne_nil x cur))]
+      simp [take, drop, List.reverse_cons, List.append_assoc]
+
+@[csimp] private theorem partitionAll_eq_partitionAllTR : @partitionAll = @partitionAllTR := by
+  funext α n xs
+  cases n with
+  | zero => simp [partitionAll, partitionAllTR]
+  | succ step =>
+    cases xs with
+    | nil => simp [partitionAll, partitionAllTR, partitionAllGo]
+    | cons x xs =>
+      rw [partitionAllTR, partitionAllGo_eq step step (x :: xs) [] [] (Or.inr (List.cons_ne_nil x xs))]
+      simp [partitionAll]
+
 /-- Non-overlapping full chunks; discard a short final chunk. -/
 def partition (n : Nat) (xs : List α) : List (List α) :=
   (partitionAll n xs).filter fun ys => ys.length == n
@@ -147,6 +200,27 @@ theorem length_of_mem_partition {n : Nat} {xs ys : List α} (h : ys ∈ partitio
 def interleave : List α → List α → List α
   | x :: xs, y :: ys => x :: y :: interleave xs ys
   | _, _ => []
+
+private def interleaveGo : List α → List α → List α → List α
+  | x :: xs, y :: ys, acc => interleaveGo xs ys (y :: x :: acc)
+  | _, _, acc => acc.reverse
+
+private def interleaveTR (xs ys : List α) : List α :=
+  interleaveGo xs ys []
+
+private theorem interleaveGo_eq (xs ys acc : List α) :
+    interleaveGo xs ys acc = acc.reverse ++ interleave xs ys := by
+  induction xs generalizing ys acc with
+  | nil => simp [interleaveGo, interleave]
+  | cons x xs ih =>
+    cases ys with
+    | nil => simp [interleaveGo, interleave]
+    | cons y ys =>
+      simp [interleaveGo, interleave, ih, List.reverse_cons, List.append_assoc]
+
+@[csimp] private theorem interleave_eq_interleaveTR : @interleave = @interleaveTR := by
+  funext α xs ys
+  simp [interleaveTR, interleaveGo_eq]
 
 @[simp] theorem length_interleave (xs ys : List α) :
     (interleave xs ys).length = 2 * min xs.length ys.length := by
@@ -254,6 +328,24 @@ def reductions {β : Type u} {α : Type v} (f : β → α → β) (init : β) (x
 def iterate : Nat → (α → α) → α → List α
   | 0, _, _ => []
   | n + 1, f, seed => seed :: iterate n f (f seed)
+
+private def iterateGo : Nat → (α → α) → α → List α → List α
+  | 0, _, _, acc => acc.reverse
+  | n + 1, f, seed, acc => iterateGo n f (f seed) (seed :: acc)
+
+private def iterateTR (n : Nat) (f : α → α) (seed : α) : List α :=
+  iterateGo n f seed []
+
+private theorem iterateGo_eq (n : Nat) (f : α → α) (seed : α) (acc : List α) :
+    iterateGo n f seed acc = acc.reverse ++ iterate n f seed := by
+  induction n generalizing seed acc with
+  | zero => simp [iterateGo, iterate]
+  | succ n ih =>
+    simp [iterateGo, iterate, ih, List.reverse_cons, List.append_assoc]
+
+@[csimp] private theorem iterate_eq_iterateTR : @iterate = @iterateTR := by
+  funext α n f seed
+  simp [iterateTR, iterateGo_eq]
 
 def «repeat» (n : Nat) (x : α) : List α := List.replicate n x
 def range (n : Nat) : List Nat := List.range n
