@@ -7,15 +7,20 @@ open Std (HashMap)
 section
 variable {κ α : Type _} [BEq κ] [Hashable κ]
 
+/-- Look up `key` in `m`, returning `none` when absent (no default-value argument). -/
 def get (m : HashMap κ α) (key : κ) : Option α := m[key]?
+
+/-- Insert or replace a single `key`/`value` entry in `m` (replaces an equivalent stored key). -/
 def assoc (m : HashMap κ α) (key : κ) (value : α) : HashMap κ α := m.insert key value
+
+/-- Remove a single `key` from `m`. -/
 def dissoc (m : HashMap κ α) (key : κ) : HashMap κ α := m.erase key
 
 /-- Pass the old value (or `none`) to the callback and insert its result. -/
 def update (m : HashMap κ α) (key : κ) (f : Option α → α) : HashMap κ α :=
   assoc m key (f (get m key))
 
-/-- Combine two maps, preferring the right map on collisions. -/
+/-- Combine two maps (binary merge), preferring the right map on collisions. -/
 def merge (left right : HashMap κ α) : HashMap κ α := left ∪ right
 
 private def insertSelected (m acc : HashMap κ α) (key : κ) : HashMap κ α :=
@@ -23,9 +28,11 @@ private def insertSelected (m acc : HashMap κ α) (key : κ) : HashMap κ α :=
   | Option.some storedKey, Option.some value => assoc acc storedKey value
   | _, _ => acc
 
+/-- Build a map containing only entries whose keys appear in `keys`, preserving the original stored key under non-lawful `BEq`. -/
 def selectKeys (m : HashMap κ α) (keys : List κ) : HashMap κ α :=
   keys.foldl (insertSelected m) ∅
 
+/-- Pair `keys` with `values` into a map, stopping at the shorter list and keeping the last value on duplicate keys. -/
 def zipmap (keys : List κ) (values : List α) : HashMap κ α :=
   HashMap.ofList (keys.zip values)
 
@@ -216,6 +223,7 @@ variable {α : Type _} [BEq α] [Hashable α]
 private def bump (m : HashMap α Nat) (x : α) : HashMap α Nat :=
   update m x fun old => old.getD 0 + 1
 
+/-- Count occurrences of each element in `xs`; absent keys are omitted rather than mapped to zero. -/
 def frequencies (xs : List α) : HashMap α Nat := xs.foldl bump ∅
 
 private theorem getD_foldl_bump [LawfulBEq α] (m : HashMap α Nat) (xs : List α) (key : α) :

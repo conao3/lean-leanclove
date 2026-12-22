@@ -2,12 +2,25 @@ namespace Leanclove
 
 universe u v w x
 
+/-- Return `x` unchanged. -/
 def identity {α : Type u} (x : α) : α := x
+
+/-- Return a unary function that ignores its argument and yields `x`. -/
 def constantly {α : Type u} {β : Type v} (x : α) (_ : β) : α := x
+
+/-- Compose two unary functions `f` and `g` so `comp f g x = f (g x)`. -/
 def comp {β : Type u} {γ : Type v} {α : Type w} (f : β → γ) (g : α → β) (x : α) : γ := f (g x)
+
+/-- Fix the first argument `x` of a binary function `f`. -/
 def «partial» {α : Type u} {β : Type v} {γ : Type w} (f : α → β → γ) (x : α) : β → γ := f x
+
+/-- Negate the `Bool` result of predicate `p`. -/
 def complement {α : Type u} (p : α → Bool) (x : α) : Bool := !(p x)
+
+/-- Wrap `f` so `none` is replaced with `fallback` before calling `f`. -/
 def fnil {α : Type u} {β : Type v} (f : α → β) (fallback : α) (x : Option α) : β := f (x.getD fallback)
+
+/-- Apply each function in `fs` to `x` and collect the results in order. -/
 def juxt {α : Type u} {β : Type v} (fs : List (α → β)) (x : α) : List β := fs.map fun f => f x
 
 @[simp] theorem identity_apply {α : Type u} (x : α) : identity x = x := rfl

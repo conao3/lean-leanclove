@@ -3,19 +3,34 @@ namespace Leanclove
 universe u v
 variable {α : Type u} {β : Type v}
 
+/-- Return the first element of `xs`, or `none` when `xs` is empty. -/
 def first (xs : List α) : Option α := xs.head?
+
+/-- Return the elements after the first, or `[]` when `xs` is empty. -/
 def rest (xs : List α) : List α := xs.tail
 
+/-- Return the non-empty tail wrapped in `Option.some`, or `none` when fewer than two elements remain. -/
 def next (xs : List α) : Option (List α) :=
   match rest xs with
   | [] => none
   | y :: ys => Option.some (y :: ys)
 
+/-- Prepend `x` to `xs`. -/
 def cons (x : α) (xs : List α) : List α := x :: xs
+
+/-- Add `x` to the front of `xs`, matching Clojure's list `conj`. -/
 def conj (xs : List α) (x : α) : List α := cons x xs
+
+/-- Append two lists `xs` and `ys`. -/
 def concat (xs ys : List α) : List α := xs ++ ys
+
+/-- Return the final element of `xs`, or `none` when `xs` is empty. -/
 def last (xs : List α) : Option α := xs.getLast?
+
+/-- Return all elements except the last, or `[]` for empty and singleton lists. -/
 def butlast (xs : List α) : List α := xs.dropLast
+
+/-- Return the element at zero-based index `i`, or `none` when `i` is out of bounds (no default-value argument). -/
 def nth (xs : List α) (i : Nat) : Option α := xs[i]?
 
 theorem first_eq_head? (xs : List α) : first xs = xs.head? := rfl
@@ -76,9 +91,16 @@ theorem butlast_append_last (xs : List α) : butlast xs ++ (last xs).toList = xs
 theorem nth_eq_none_iff (xs : List α) (i : Nat) : nth xs i = none ↔ xs.length ≤ i :=
   List.getElem?_eq_none_iff
 
+/-- Return at most the first `n` elements of `xs`. -/
 def take (n : Nat) (xs : List α) : List α := xs.take n
+
+/-- Drop at most the first `n` elements of `xs` and return the remainder. -/
 def drop (n : Nat) (xs : List α) : List α := xs.drop n
+
+/-- Return the longest prefix of `xs` whose elements satisfy `p`. -/
 def takeWhile (p : α → Bool) (xs : List α) : List α := xs.takeWhile p
+
+/-- Drop the longest prefix of `xs` satisfying `p` and return the remaining suffix. -/
 def dropWhile (p : α → Bool) (xs : List α) : List α := xs.dropWhile p
 
 theorem take_eq_list_take (n : Nat) (xs : List α) : take n xs = xs.take n := rfl
@@ -352,6 +374,7 @@ theorem partition_eq_partitionAll_of_dvd {n : Nat} {xs : List α} (h : n ∣ xs.
 termination_by xs.length
 decreasing_by simp [drop]; omega
 
+/-- Alternate elements from two lists, stopping when the shorter list ends. -/
 def interleave : List α → List α → List α
   | x :: xs, y :: ys => x :: y :: interleave xs ys
   | _, _ => []
@@ -392,6 +415,7 @@ private theorem interleaveGo_eq (xs ys acc : List α) :
     | nil => simp [interleave]
     | cons y ys => simp [interleave, ih]; omega
 
+/-- Insert `sep` between consecutive elements of `xs`. -/
 def interpose (sep : α) (xs : List α) : List α := xs.intersperse sep
 
 theorem interpose_eq_intersperse (sep : α) (xs : List α) :
@@ -407,6 +431,7 @@ theorem interpose_eq_intersperse (sep : α) (xs : List α) :
     (interpose sep xs).length = 2 * xs.length - 1 :=
   List.length_intersperse
 
+/-- Remove duplicates using `BEq` in O(n^2) time, keeping the first occurrence of each value. -/
 def distinct [BEq α] (xs : List α) : List α := xs.eraseDups
 
 theorem distinct_eq_eraseDups [BEq α] (xs : List α) : distinct xs = xs.eraseDups := rfl
@@ -540,9 +565,16 @@ theorem dedupe_sublist [BEq α] (xs : List α) : List.Sublist (dedupe xs) xs := 
 theorem dedupe_cons_self [BEq α] [LawfulBEq α] (x : α) (xs : List α) :
     dedupe (x :: x :: xs) = dedupe (x :: xs) := by simp [dedupe, dedupeAfter]
 
+/-- Map `f` over `xs` and concatenate the resulting lists in order. -/
 def mapcat (f : α → List β) (xs : List α) : List β := xs.flatMap f
+
+/-- Collect results where `f` returns `Option.some y`, keeping `Option.some false` as a present value. -/
 def keep (f : α → Option β) (xs : List α) : List β := xs.filterMap f
+
+/-- Apply `f` to each zero-based index and element of `xs`. -/
 def mapIndexed (f : Nat → α → β) (xs : List α) : List β := xs.mapIdx f
+
+/-- Collect results where `f index element` returns `Option.some y`, keeping `Option.some false` as a present value. -/
 def keepIndexed (f : Nat → α → Option β) (xs : List α) : List β :=
   keep id (mapIndexed f xs)
 
@@ -580,6 +612,7 @@ theorem length_keepIndexed_le (f : Nat → α → Option β) (xs : List α) :
     (keepIndexed f xs).length ≤ xs.length := by
   simpa [keepIndexed, keep, mapIndexed] using List.length_filterMap_le id (xs.mapIdx f)
 
+/-- Return all intermediate accumulator states of a left fold starting from `init`. -/
 def reductions {β : Type u} {α : Type v} (f : β → α → β) (init : β) (xs : List α) : List β :=
   xs.scanl f init
 
@@ -633,7 +666,10 @@ private theorem iterateGo_eq (n : Nat) (f : α → α) (seed : α) (acc : List �
   funext α n f seed
   simp [iterateTR, iterateGo_eq]
 
+/-- Build a list containing `n` copies of `x`. -/
 def «repeat» (n : Nat) (x : α) : List α := List.replicate n x
+
+/-- Return `[0, 1, ..., n - 1]`, or `[]` when `n` is zero. -/
 def range (n : Nat) : List Nat := List.range n
 
 theorem repeat_eq_replicate (n : Nat) (x : α) :
@@ -697,9 +733,13 @@ theorem getElem?_range (n i : Nat) :
     rw [hnone]
     simp [h]
 
-/-- Return the first result accepted by an Option-valued callback. -/
+/-- Return the first `Option.some y` produced by `f` on `xs`, keeping `Option.some false` as a present value. -/
 def some (f : α → Option β) (xs : List α) : Option β := xs.findSome? f
+
+/-- Return `true` when `p` holds for every element of `xs` (vacuously `true` on `[]`). -/
 def every? (p : α → Bool) (xs : List α) : Bool := xs.all p
+
+/-- Return `true` when `p` returns `false` for every element of `xs`. -/
 def notAny? (p : α → Bool) (xs : List α) : Bool := !(xs.any p)
 
 theorem some_eq_findSome? (f : α → Option β) (xs : List α) : some f xs = xs.findSome? f := rfl
