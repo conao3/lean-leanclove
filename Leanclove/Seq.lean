@@ -1,6 +1,7 @@
-import Std
-
 namespace Leanclove
+
+universe u v
+variable {α : Type u} {β : Type v}
 
 def first (xs : List α) : Option α := xs.head?
 def rest (xs : List α) : List α := xs.tail
@@ -240,12 +241,13 @@ theorem length_keepIndexed_le (f : Nat → α → Option β) (xs : List α) :
     (keepIndexed f xs).length ≤ xs.length := by
   simpa [keepIndexed, keep, mapIndexed] using List.length_filterMap_le id (xs.mapIdx f)
 
-def reductions (f : β → α → β) (init : β) (xs : List α) : List β := xs.scanl f init
+def reductions {β : Type u} {α : Type v} (f : β → α → β) (init : β) (xs : List α) : List β :=
+  xs.scanl f init
 
-@[simp] theorem length_reductions (f : β → α → β) (init : β) (xs : List α) :
+@[simp] theorem length_reductions {β : Type u} {α : Type v} (f : β → α → β) (init : β) (xs : List α) :
     (reductions f init xs).length = xs.length + 1 := List.length_scanl
 
-@[simp] theorem last_reductions (f : β → α → β) (init : β) (xs : List α) :
+@[simp] theorem last_reductions {β : Type u} {α : Type v} (f : β → α → β) (init : β) (xs : List α) :
     last (reductions f init xs) = Option.some (xs.foldl f init) := List.getLast?_scanl
 
 /-- The first `n` terms of repeated application, starting with the seed. -/

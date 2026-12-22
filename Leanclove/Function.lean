@@ -1,28 +1,35 @@
 namespace Leanclove
 
-def identity (x : α) : α := x
-def constantly (x : α) (_ : β) : α := x
-def comp (f : β → γ) (g : α → β) (x : α) : γ := f (g x)
-def «partial» (f : α → β → γ) (x : α) : β → γ := f x
-def complement (p : α → Bool) (x : α) : Bool := !(p x)
-def fnil (f : α → β) (fallback : α) (x : Option α) : β := f (x.getD fallback)
+universe u v w x
+
+def identity {α : Type u} (x : α) : α := x
+def constantly {α : Type u} {β : Type v} (x : α) (_ : β) : α := x
+def comp {β : Type u} {γ : Type v} {α : Type w} (f : β → γ) (g : α → β) (x : α) : γ := f (g x)
+def «partial» {α : Type u} {β : Type v} {γ : Type w} (f : α → β → γ) (x : α) : β → γ := f x
+def complement {α : Type u} (p : α → Bool) (x : α) : Bool := !(p x)
+def fnil {α : Type u} {β : Type v} (f : α → β) (fallback : α) (x : Option α) : β := f (x.getD fallback)
 def juxt {α : Type u} {β : Type v} (fs : List (α → β)) (x : α) : List β := fs.map fun f => f x
 
-@[simp] theorem comp_identity (f : α → β) : comp f identity = f := rfl
-@[simp] theorem identity_comp (f : α → β) : comp identity f = f := rfl
-theorem comp_assoc (f : γ → δ) (g : β → γ) (h : α → β) :
+@[simp] theorem comp_identity {α : Type u} {β : Type v} (f : α → β) : comp f identity = f := rfl
+@[simp] theorem identity_comp {α : Type u} {β : Type v} (f : α → β) : comp identity f = f := rfl
+theorem comp_assoc {γ : Type u} {δ : Type v} {β : Type w} {α : Type x}
+    (f : γ → δ) (g : β → γ) (h : α → β) :
     comp (comp f g) h = comp f (comp g h) := rfl
 
-@[simp] theorem constantly_apply (x : α) (y : β) : constantly x y = x := rfl
-@[simp] theorem partial_apply (f : α → β → γ) (x : α) (y : β) :
+@[simp] theorem constantly_apply {α : Type u} {β : Type v} (x : α) (y : β) :
+    constantly x y = x := rfl
+@[simp] theorem partial_apply {α : Type u} {β : Type v} {γ : Type w}
+    (f : α → β → γ) (x : α) (y : β) :
     Leanclove.«partial» f x y = f x y := rfl
 
-@[simp] theorem complement_complement (p : α → Bool) : complement (complement p) = p := by
+@[simp] theorem complement_complement {α : Type u} (p : α → Bool) :
+    complement (complement p) = p := by
   funext x
   simp [complement]
 
-@[simp] theorem fnil_none (f : α → β) (fallback : α) : fnil f fallback none = f fallback := rfl
-@[simp] theorem fnil_some (f : α → β) (fallback x : α) :
+@[simp] theorem fnil_none {α : Type u} {β : Type v} (f : α → β) (fallback : α) :
+    fnil f fallback none = f fallback := rfl
+@[simp] theorem fnil_some {α : Type u} {β : Type v} (f : α → β) (fallback x : α) :
     fnil f fallback (Option.some x) = f x := rfl
 
 @[simp] theorem length_juxt {α : Type u} {β : Type v} (fs : List (α → β)) (x : α) :

@@ -1,10 +1,20 @@
 name = "leanclove"
 version = "0.1.0"
+description = "clojure.core functions for Lean 4, with proofs"
+keywords = ["clojure", "collections", "proofs", "verification"]
+license = "Apache-2.0"
+licenseFiles = ["LICENSE"]
+readmeFile = "README.md"
+homepage = "https://github.com/conao3/lean-leanclove"
 defaultTargets = ["Leanclove"]
 testDriver = "LeancloveTest"
 
+[leanOptions]
+autoImplicit = false
+
 [[lean_lib]]
 name = "Leanclove"
+globs = ["Leanclove", "Leanclove.+"]
 
 [[lean_lib]]
 name = "LeancloveTest"
