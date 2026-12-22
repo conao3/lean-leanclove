@@ -14,6 +14,7 @@
 <p align="center">
   <a href="#install">Install</a> |
   <a href="#functions-and-proofs">Functions and proofs</a> |
+  <a href="#differences-from-clojure">Differences from Clojure</a> |
   <a href="#development">Development</a> |
   <a href="#license">License</a>
 </p>
@@ -49,43 +50,42 @@ git = "https://github.com/conao3/lean-leanclove.git"
 rev = "master"
 ```
 
-Run `lake update leanclove`, then `import Leanclove`. Pin `rev` to a commit for reproducible builds.
+Run `lake update leanclove`, then `import Leanclove` (or import individual modules `Leanclove.Seq`, `Leanclove.Map`, and `Leanclove.Function`). Pin `rev` to a commit for reproducible builds.
+
+Prefer qualified calls such as `Leanclove.some`, `Leanclove.repeat`, and `Leanclove.partial`, or selective imports such as `open Leanclove (splitWith partitionAll frequencies)`. Opening the full `Leanclove` namespace introduces `Leanclove.some` alongside `Option.some`, while `repeat` and `partial` are reserved Lean keywords.
 
 ## Functions and proofs
 
 | Area | Functions | Laws |
 | --- | --- | --- |
-| List access and construction | `first`, `rest`, `next`, `cons`, `conj`, `concat`, `last`, `butlast`, `nth` | Constructor/accessor laws, concatenation associativity, and absence on out-of-range indices |
-| Slices and chunks | `take`, `drop`, `takeWhile`, `dropWhile`, `splitAt`, `splitWith`, `partition`, `partitionAll`, `interleave`, `interpose` | Reconstruction, split lengths and predicate boundary, full chunk size, interleave and interpose lengths |
-| Transformations and queries | `distinct`, `dedupe`, `mapcat`, `keep`, `mapIndexed`, `keepIndexed`, `reductions`, `some`, `every?`, `notAny?` | Distinct preserves membership without duplicates; reductions has one entry per prefix and ends at the fold result; append, length, and predicate laws |
-| Finite generators | `iterate`, `repeat`, `range` | Each produces exactly the requested number of elements |
-| Maps and aggregations | `get`, `assoc`, `dissoc`, `update`, `merge`, `selectKeys`, `zipmap`, `groupBy`, `frequencies` | Lookup laws (including the last matching pair for `zipmap`), stable groups match filtered input, frequency lookup counts occurrences and all counts sum to the input length |
-| Function helpers | `identity`, `constantly`, `comp`, `partial`, `complement`, `fnil`, `juxt` | Composition laws, partial application, double complement, fallback and length laws |
+| List access and construction | `first`, `rest`, `next`, `cons`, `conj`, `concat`, `last`, `butlast`, `nth` | Base and cons reductions, `butlast` and `last` reconstruction, concatenation associativity, and out-of-range indexing |
+| Slices and chunks | `take`, `drop`, `takeWhile`, `dropWhile`, `splitAt`, `splitWith`, `partition`, `partitionAll`, `interleave`, `interpose` | Prefix/suffix reconstruction, split lengths and predicate boundaries, chunk counts and flatten laws, interleave and interpose reductions |
+| Transformations and queries | `distinct`, `dedupe`, `mapcat`, `keep`, `mapIndexed`, `keepIndexed`, `reductions`, `some`, `every?`, `notAny?` | Membership, `Nodup`, and adjacent-distinctness laws, indexed lookup for `mapIndexed` and `reductions`, append and predicate equivalences |
+| Finite generators | `iterate`, `repeat`, `range` | Exact lengths and element-by-index characterization |
+| Maps and aggregations | `get`, `assoc`, `dissoc`, `update`, `merge`, `selectKeys`, `zipmap`, `groupBy`, `frequencies` | Same-key and cross-key lookup laws, stored-key preservation for `selectKeys`, group and frequency presence/absence and total count sum |
+| Function helpers | `identity`, `constantly`, `comp`, `partial`, `complement`, `fnil`, `juxt` | Pointwise application, composition associativity and identity, double complement, `Option` fallback, and `juxt` indexing |
 
-The functions are typed and eager, and work on finite values instead of Clojure's lazy sequences and dynamic runtime.
-`first`, `next`, `last`, `nth`, and `get` use `Option` for absence. `keep` and `some` accept
-`Option`-valued callbacks; they count `Option.some false` as a present result, where Clojure would treat `false` as falsey.
-Predicates use `Bool`. `conj` prepends to lists, and `concat` and `interleave` are binary.
-`splitAt n xs` returns the first `n` elements and the remainder, or `(xs, [])` when `n` exceeds the length.
-`splitWith p xs` returns the longest prefix satisfying `p` and the remainder, starting at the first element that fails `p`.
-`partition` and `partitionAll` use non-overlapping chunks and return no chunks for size zero.
-`partition` drops a short final chunk; `partitionAll` retains it.
-`interleave` and `zipmap` stop at the shorter list; duplicate keys in `zipmap` use the last paired value.
-`merge` is right-biased, and `update` passes the old value as an `Option`.
-`range n` starts at zero, `iterate n f x` starts at the seed, and `reductions` takes an explicit initial value.
-`comp` composes two functions, `partial` binds one argument, and `juxt` takes a homogeneous list of unary functions.
+## Differences from Clojure
+
+- **Modules and naming**: `Leanclove` re-exports `Leanclove.Seq`, `Leanclove.Map`, and `Leanclove.Function`. Clojure kebab-case names map to camelCase (`take-while` to `takeWhile`, `partition-all` to `partitionAll`, `select-keys` to `selectKeys`, `not-any?` to `notAny?`).
+- **Eager, typed evaluation**: Functions operate eagerly on finite `List α`, `Option α`, and `Std.HashMap κ α` values, and predicates return `Bool`.
+- **Absence and `Option` callbacks**: `first`, `next`, `last`, `nth`, and `get` return `Option` (`nth` and `get` take no default-value argument, and out-of-range `nth` returns `none`). `keep`, `keepIndexed`, and `some` accept `Option`-valued callbacks and keep `Option.some false` as a present result.
+- **Fixed arities and list order**: `conj` prepends to lists. `assoc` and `dissoc` handle a single key, `concat`, `interleave`, and `merge` take two arguments (`merge` prefers the right map), and `update` passes the existing entry as `Option α`. `comp` composes two unary functions, `partial` fixes one argument of a binary function, and `juxt` accepts a homogeneous `List (α → β)`.
+- **Counts, chunks, and pairing**: `take`, `drop`, `splitAt`, `partition`, `partitionAll`, `iterate`, `repeat`, and `range` take `Nat` counts. `splitAt n xs` returns `(xs, [])` when `n` exceeds `xs.length`, and `splitWith p xs` splits before the first element failing `p`. `partition` and `partitionAll` produce non-overlapping chunks without `step` or `pad` overloads and return `[]` for size `0` (`partition` drops a short trailing chunk; `partitionAll` keeps it). `interleave` and `zipmap` stop at the shorter list, with `zipmap` keeping the last value on duplicate keys. `range n` starts at `0`, `iterate n f seed` starts at `seed`, and `reductions` requires an explicit `init`.
+- **Equality, hashing, and complexity**: `distinct` and `dedupe` require only `[BEq α]`; `distinct` delegates to `List.eraseDups` in O(n^2) time while keeping the first occurrence, whereas `dedupe`, `partitionAll`, `interleave`, and `iterate` execute tail-recursively at runtime via `@[csimp]`. On maps with non-structural `BEq`, `assoc` replaces an equivalent stored key while `selectKeys` preserves the original stored key (`getKey?_selectKeys` assumes `[EquivBEq κ] [LawfulHashable κ]`). Value-equality laws for `distinct`, `dedupe`, and map lookups assume `[LawfulBEq]`.
 
 ## Development
 
 ```sh
-nix develop -c make check  # check formatting, build, run Lean guards, audit proofs
-nix develop -c make audit  # check for proof placeholders and unexpected kernel axioms
-nix build                  # build, test, and audit in the Nix sandbox
+nix develop -c make check         # format-check, toolchain-check, build, lint, test, and audit
+nix develop -c make build         # build library and test modules with warnings as errors
+nix develop -c make lint          # run leankeel source checks
+nix develop -c make test          # run Lean compile-time guard and theorem tests
+nix develop -c make format-check  # check Nix formatting (treefmt) and whitespace (git diff --check)
+nix build --no-link               # run sandboxed Nix package build and verification
 ```
 
-`make audit` builds the library and tests with warnings as errors and runs leankeel on the library, tests and axiom audit. The six rules in `leankeel.toml` reject proof holes, custom and nonstandard axioms, unsafe declarations, external declarations and `implementedBy` overrides.
-
-With Lean 4.35.0 on your `PATH`, you can also use `lake build` and `lake test` without Nix.
+`treefmt` formats `*.nix` files (`nix develop -c make format`). With Lean 4.35.0 on your `PATH`, you can also run `lake build --wfail` and `lake test` directly.
 
 ## License
 
