@@ -10,6 +10,11 @@ def complement {α : Type u} (p : α → Bool) (x : α) : Bool := !(p x)
 def fnil {α : Type u} {β : Type v} (f : α → β) (fallback : α) (x : Option α) : β := f (x.getD fallback)
 def juxt {α : Type u} {β : Type v} (fs : List (α → β)) (x : α) : List β := fs.map fun f => f x
 
+@[simp] theorem identity_apply {α : Type u} (x : α) : identity x = x := rfl
+
+@[simp] theorem comp_apply {β : Type u} {γ : Type v} {α : Type w}
+    (f : β → γ) (g : α → β) (x : α) : comp f g x = f (g x) := rfl
+
 @[simp] theorem comp_identity {α : Type u} {β : Type v} (f : α → β) : comp f identity = f := rfl
 @[simp] theorem identity_comp {α : Type u} {β : Type v} (f : α → β) : comp identity f = f := rfl
 theorem comp_assoc {γ : Type u} {δ : Type v} {β : Type w} {α : Type x}
@@ -22,18 +27,30 @@ theorem comp_assoc {γ : Type u} {δ : Type v} {β : Type w} {α : Type x}
     (f : α → β → γ) (x : α) (y : β) :
     Leanclove.«partial» f x y = f x y := rfl
 
+@[simp] theorem complement_apply {α : Type u} (p : α → Bool) (x : α) :
+    complement p x = !(p x) := rfl
+
 @[simp] theorem complement_complement {α : Type u} (p : α → Bool) :
     complement (complement p) = p := by
   funext x
-  simp [complement]
+  simp
 
 @[simp] theorem fnil_none {α : Type u} {β : Type v} (f : α → β) (fallback : α) :
     fnil f fallback none = f fallback := rfl
 @[simp] theorem fnil_some {α : Type u} {β : Type v} (f : α → β) (fallback x : α) :
     fnil f fallback (Option.some x) = f x := rfl
 
+@[simp] theorem juxt_nil {α : Type u} {β : Type v} (x : α) :
+    juxt ([] : List (α → β)) x = [] := rfl
+@[simp] theorem juxt_cons {α : Type u} {β : Type v} (f : α → β) (fs : List (α → β)) (x : α) :
+    juxt (f :: fs) x = f x :: juxt fs x := rfl
+
 @[simp] theorem length_juxt {α : Type u} {β : Type v} (fs : List (α → β)) (x : α) :
     (juxt fs x).length = fs.length :=
   List.length_map _
+
+theorem getElem?_juxt {α : Type u} {β : Type v} (fs : List (α → β)) (x : α) (i : Nat) :
+    (juxt fs x)[i]? = (fs[i]?).map fun f => f x :=
+  List.getElem?_map
 
 end Leanclove

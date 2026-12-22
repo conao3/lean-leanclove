@@ -29,17 +29,41 @@ def selectKeys (m : HashMap κ α) (keys : List κ) : HashMap κ α :=
 def zipmap (keys : List κ) (values : List α) : HashMap κ α :=
   HashMap.ofList (keys.zip values)
 
+theorem get_eq_getElem? (m : HashMap κ α) (key : κ) : get m key = m[key]? := rfl
+theorem assoc_eq_insert (m : HashMap κ α) (key : κ) (value : α) :
+    assoc m key value = m.insert key value := rfl
+theorem dissoc_eq_erase (m : HashMap κ α) (key : κ) : dissoc m key = m.erase key := rfl
+theorem merge_eq_union (left right : HashMap κ α) : merge left right = left ∪ right := rfl
+theorem zipmap_eq_ofList_zip (keys : List κ) (values : List α) :
+    zipmap keys values = HashMap.ofList (keys.zip values) := rfl
+
+@[simp] theorem get_empty (key : κ) : get (∅ : HashMap κ α) key = none :=
+  HashMap.getElem?_empty
+
 theorem get_assoc [LawfulBEq κ] (m : HashMap κ α) (key query : κ) (value : α) :
     get (assoc m key value) query = if key == query then Option.some value else get m query :=
   HashMap.getElem?_insert
+
+@[simp] theorem get_assoc_self [LawfulBEq κ] (m : HashMap κ α) (key : κ) (value : α) :
+    get (assoc m key value) key = Option.some value :=
+  HashMap.getElem?_insert_self
 
 theorem get_dissoc [LawfulBEq κ] (m : HashMap κ α) (key query : κ) :
     get (dissoc m key) query = if key == query then none else get m query :=
   HashMap.getElem?_erase
 
+@[simp] theorem get_dissoc_self [LawfulBEq κ] (m : HashMap κ α) (key : κ) :
+    get (dissoc m key) key = none :=
+  HashMap.getElem?_erase_self
+
 @[simp] theorem get_update [LawfulBEq κ] (m : HashMap κ α) (key : κ) (f : Option α → α) :
     get (update m key f) key = Option.some (f (get m key)) :=
   HashMap.getElem?_insert_self
+
+theorem get_update_query [LawfulBEq κ] (m : HashMap κ α) (key query : κ) (f : Option α → α) :
+    get (update m key f) query =
+      if key == query then Option.some (f (get m key)) else get m query :=
+  HashMap.getElem?_insert
 
 theorem get_merge [LawfulBEq κ] (left right : HashMap κ α) (key : κ) :
     get (merge left right) key = (get right key).or (get left key) :=
@@ -73,6 +97,58 @@ theorem get_selectKeys [LawfulBEq κ] (m : HashMap κ α) (keys : List κ) (key 
         cases hv : get m key <;> simp_all
   simpa [selectKeys, get, Option.or_none] using get_fold ∅
 
+private theorem getKey?_insertSelected [EquivBEq κ] [LawfulHashable κ]
+    (m acc : HashMap κ α) (k key : κ) :
+    (insertSelected m acc k).getKey? key =
+      if k == key then (m.getKey? key).or (acc.getKey? key) else acc.getKey? key := by
+  cases hk : m.getKey? k with
+  | none =>
+    rw [insertSelected, hk]
+    by_cases h : (k == key) = true
+    · have hkey : m.getKey? key = none := by
+        rw [← HashMap.getKey?_congr h, hk]
+      simp [h, hkey]
+    · simp [h]
+  | some storedKey =>
+    have hmem : k ∈ m := HashMap.mem_iff_isSome_getKey?.mpr (by simp [hk])
+    have hisSome : (get m k).isSome = true := HashMap.mem_iff_isSome_getElem?.mp hmem
+    cases hv : get m k with
+    | none => simp [hv] at hisSome
+    | some value =>
+      have hbeq_all := HashMap.getKey?_beq (m := m) (k := k)
+      rw [hk] at hbeq_all
+      have hsk : (storedKey == k) = true := by simpa using hbeq_all
+      simp only [insertSelected, hk, hv, assoc_eq_insert, HashMap.getKey?_insert]
+      by_cases h : (k == key) = true
+      · have hskey : (storedKey == key) = true := BEq.trans hsk h
+        have hmkey : m.getKey? key = Option.some storedKey := by
+          rw [← HashMap.getKey?_congr h, hk]
+        simp [h, hskey, hmkey]
+      · have hskey : ¬ ((storedKey == key) = true) := fun hs =>
+          h (BEq.trans (BEq.symm hsk) hs)
+        simp [h, hskey]
+
+theorem getKey?_selectKeys [EquivBEq κ] [LawfulHashable κ]
+    (m : HashMap κ α) (keys : List κ) (key : κ) :
+    (selectKeys m keys).getKey? key = if keys.contains key then m.getKey? key else none := by
+  have getKey?_fold (acc : HashMap κ α) :
+      (keys.foldl (insertSelected m) acc).getKey? key =
+        if keys.contains key then (m.getKey? key).or (acc.getKey? key) else acc.getKey? key := by
+    induction keys generalizing acc with
+    | nil => rfl
+    | cons k keys ih =>
+      rw [List.foldl_cons, ih, getKey?_insertSelected, List.contains_cons]
+      have hcomm : (key == k) = (k == key) := by
+        cases h1 : key == k <;> cases h2 : k == key
+        · rfl
+        · exact False.elim (Bool.false_ne_true (h1 ▸ BEq.symm h2))
+        · exact False.elim (Bool.false_ne_true (h2 ▸ BEq.symm h1))
+        · rfl
+      rw [hcomm]
+      by_cases hk : (k == key) = true <;> by_cases ht : keys.contains key = true <;>
+        cases hm : m.getKey? key <;> simp_all
+  simpa [selectKeys, HashMap.getKey?_empty, Option.or_none] using getKey?_fold ∅
+
 /-- Look up the last matching key-value pair; elements beyond the shorter input are ignored. -/
 theorem get_zipmap [LawfulBEq κ] (keys : List κ) (values : List α) (key : κ) :
     get (zipmap keys values) key =
@@ -94,7 +170,7 @@ def groupBy (f : α → κ) (xs : List α) : HashMap κ (List α) :=
 theorem getD_groupBy [LawfulBEq κ] (f : α → κ) (xs : List α) (key : κ) :
     (get (groupBy f xs) key).getD [] = xs.filter fun x => f x == key := by
   induction xs with
-  | nil => simp [groupBy, get]
+  | nil => simp [groupBy]
   | cons x xs ih =>
     change (get (update (groupBy f xs) (f x) fun group => x :: group.getD []) key).getD [] = _
     rw [update, get_assoc, List.filter_cons]
@@ -102,6 +178,35 @@ theorem getD_groupBy [LawfulBEq κ] (f : α → κ) (xs : List α) (key : κ) :
     · have he := beq_iff_eq.mp h
       simp [he, ih]
     · simp [h, ih]
+
+theorem get_groupBy [LawfulBEq κ] (f : α → κ) (xs : List α) (key : κ) :
+    get (groupBy f xs) key =
+      match xs.filter fun x => f x == key with
+      | [] => none
+      | g :: gs => Option.some (g :: gs) := by
+  induction xs with
+  | nil => simp [groupBy]
+  | cons x xs ih =>
+    change get (update (groupBy f xs) (f x) fun group => x :: group.getD []) key = _
+    rw [get_update_query, List.filter_cons]
+    by_cases h : (f x == key) = true
+    · have he := beq_iff_eq.mp h
+      subst he
+      simp [getD_groupBy]
+    · simp [h, ih]
+
+theorem get_groupBy_eq_none_iff [LawfulBEq κ] (f : α → κ) (xs : List α) (key : κ) :
+    get (groupBy f xs) key = none ↔ ∀ x ∈ xs, (f x == key) = false := by
+  rw [get_groupBy]
+  cases hf : xs.filter (fun x => f x == key) with
+  | nil =>
+    simpa [Bool.eq_false_iff] using List.filter_eq_nil_iff.mp hf
+  | cons g gs =>
+    simp only [reduceCtorEq, false_iff]
+    intro hall
+    have hmem : g ∈ xs.filter (fun x => f x == key) := by simp [hf]
+    have ⟨hgin, hgkey⟩ := List.mem_filter.mp hmem
+    exact Bool.false_ne_true (hall g hgin ▸ hgkey)
 
 end
 
@@ -129,7 +234,46 @@ private theorem getD_foldl_bump [LawfulBEq α] (m : HashMap α Nat) (xs : List �
 theorem getD_frequencies [LawfulBEq α] (xs : List α) (key : α) :
     (get (frequencies xs) key).getD 0 = xs.countP (fun x => x == key) := by
   rw [frequencies, getD_foldl_bump]
-  simp [get]
+  simp
+
+private theorem ne_some_zero_foldl_bump [LawfulBEq α] (m : HashMap α Nat) (xs : List α) (key : α)
+    (hm : get m key ≠ Option.some 0) :
+    get (xs.foldl bump m) key ≠ Option.some 0 := by
+  induction xs generalizing m with
+  | nil => exact hm
+  | cons x xs ih =>
+    apply ih
+    rw [bump, get_update_query]
+    by_cases h : (x == key) = true
+    · simp [h]
+    · simp [h, hm]
+
+theorem get_frequencies [LawfulBEq α] (xs : List α) (key : α) :
+    get (frequencies xs) key =
+      if xs.countP (fun x => x == key) = 0 then none
+      else Option.some (xs.countP (fun x => x == key)) := by
+  have h0 : get (frequencies xs) key ≠ Option.some 0 :=
+    ne_some_zero_foldl_bump ∅ xs key (by simp)
+  have hd := getD_frequencies xs key
+  cases hg : get (frequencies xs) key with
+  | none =>
+    simp [hg] at hd
+    simp [← hd]
+  | some n =>
+    simp [hg] at hd h0
+    subst hd
+    simp [h0]
+
+theorem get_frequencies_eq_none_iff [LawfulBEq α] (xs : List α) (key : α) :
+    get (frequencies xs) key = none ↔ ∀ x ∈ xs, (x == key) = false := by
+  rw [get_frequencies]
+  by_cases hc : xs.countP (fun x => x == key) = 0
+  · simp only [hc, ↓reduceIte, true_iff]
+    intro x hx
+    exact Bool.eq_false_iff.mpr ((List.countP_eq_zero.mp hc) x hx)
+  · simp only [hc, ↓reduceIte, reduceCtorEq, false_iff]
+    intro hall
+    exact hc (List.countP_eq_zero.mpr fun x hx => by simp [hall x hx])
 
 private theorem filter_key_toList [LawfulBEq α] (m : HashMap α Nat) (key : α) :
     (m.toList.filter fun p => key == p.1) = (m[key]?.map fun n => (key, n)).toList := by
