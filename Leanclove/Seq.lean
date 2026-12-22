@@ -18,9 +18,26 @@ def last (xs : List α) : Option α := xs.getLast?
 def butlast (xs : List α) : List α := xs.dropLast
 def nth (xs : List α) (i : Nat) : Option α := xs[i]?
 
+theorem first_eq_head? (xs : List α) : first xs = xs.head? := rfl
+theorem rest_eq_tail (xs : List α) : rest xs = xs.tail := rfl
+theorem cons_eq (x : α) (xs : List α) : cons x xs = x :: xs := rfl
+theorem conj_eq_cons (xs : List α) (x : α) : conj xs x = x :: xs := rfl
+theorem concat_eq_append (xs ys : List α) : concat xs ys = xs ++ ys := rfl
+theorem last_eq_getLast? (xs : List α) : last xs = xs.getLast? := rfl
+theorem butlast_eq_dropLast (xs : List α) : butlast xs = xs.dropLast := rfl
+theorem nth_eq_getElem? (xs : List α) (i : Nat) : nth xs i = xs[i]? := rfl
+
+@[simp] theorem first_nil : first ([] : List α) = none := rfl
 @[simp] theorem first_cons (x : α) (xs : List α) : first (cons x xs) = Option.some x := rfl
+@[simp] theorem rest_nil : rest ([] : List α) = [] := rfl
 @[simp] theorem rest_cons (x : α) (xs : List α) : rest (cons x xs) = xs := rfl
 @[simp] theorem first_conj (xs : List α) (x : α) : first (conj xs x) = Option.some x := rfl
+@[simp] theorem rest_conj (xs : List α) (x : α) : rest (conj xs x) = xs := rfl
+
+@[simp] theorem next_nil : next ([] : List α) = none := rfl
+@[simp] theorem next_singleton (x : α) : next [x] = none := rfl
+@[simp] theorem next_cons_cons (x y : α) (ys : List α) :
+    next (x :: y :: ys) = Option.some (y :: ys) := rfl
 
 theorem next_eq_none_iff (xs : List α) : next xs = none ↔ xs.length ≤ 1 := by
   rcases xs with _ | ⟨x, _ | ⟨y, ys⟩⟩ <;> simp [next, rest]
@@ -29,11 +46,32 @@ theorem concat_assoc (xs ys zs : List α) :
     concat (concat xs ys) zs = concat xs (concat ys zs) :=
   List.append_assoc xs ys zs
 
+@[simp] theorem last_nil : last ([] : List α) = none := rfl
+@[simp] theorem last_singleton (x : α) : last [x] = Option.some x := rfl
+
 theorem last_concat (xs ys : List α) : last (concat xs ys) = (last ys).or (last xs) :=
   List.getLast?_append
 
+@[simp] theorem butlast_nil : butlast ([] : List α) = [] := rfl
+@[simp] theorem butlast_singleton (x : α) : butlast [x] = [] := rfl
+
 @[simp] theorem length_butlast (xs : List α) : (butlast xs).length = xs.length - 1 :=
   List.length_dropLast
+
+theorem butlast_append_last (xs : List α) : butlast xs ++ (last xs).toList = xs := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+    cases xs with
+    | nil => rfl
+    | cons y ys =>
+      change x :: butlast (y :: ys) ++ (last (y :: ys)).toList = x :: y :: ys
+      simpa [List.cons_append] using congrArg (List.cons x) ih
+
+@[simp] theorem nth_nil (i : Nat) : nth ([] : List α) i = none := rfl
+@[simp] theorem nth_cons_zero (x : α) (xs : List α) : nth (x :: xs) 0 = Option.some x := rfl
+@[simp] theorem nth_cons_succ (x : α) (xs : List α) (i : Nat) :
+    nth (x :: xs) (i + 1) = nth xs i := rfl
 
 theorem nth_eq_none_iff (xs : List α) (i : Nat) : nth xs i = none ↔ xs.length ≤ i :=
   List.getElem?_eq_none_iff
@@ -42,6 +80,13 @@ def take (n : Nat) (xs : List α) : List α := xs.take n
 def drop (n : Nat) (xs : List α) : List α := xs.drop n
 def takeWhile (p : α → Bool) (xs : List α) : List α := xs.takeWhile p
 def dropWhile (p : α → Bool) (xs : List α) : List α := xs.dropWhile p
+
+theorem take_eq_list_take (n : Nat) (xs : List α) : take n xs = xs.take n := rfl
+theorem drop_eq_list_drop (n : Nat) (xs : List α) : drop n xs = xs.drop n := rfl
+theorem takeWhile_eq_list_takeWhile (p : α → Bool) (xs : List α) :
+    takeWhile p xs = xs.takeWhile p := rfl
+theorem dropWhile_eq_list_dropWhile (p : α → Bool) (xs : List α) :
+    dropWhile p xs = xs.dropWhile p := rfl
 
 @[simp] theorem take_append_drop (n : Nat) (xs : List α) : take n xs ++ drop n xs = xs :=
   List.take_append_drop n xs
@@ -61,6 +106,9 @@ def splitAt (n : Nat) (xs : List α) : List α × List α := List.splitAt n xs
 
 /-- Split before the first element that fails the predicate, keeping it in the suffix. -/
 def splitWith (p : α → Bool) (xs : List α) : List α × List α := xs.span p
+
+theorem splitAt_eq_list_splitAt (n : Nat) (xs : List α) : splitAt n xs = List.splitAt n xs := rfl
+theorem splitWith_eq_span (p : α → Bool) (xs : List α) : splitWith p xs = xs.span p := rfl
 
 theorem splitAt_eq (n : Nat) (xs : List α) :
     splitAt n xs = (take n xs, drop n xs) :=
@@ -183,19 +231,126 @@ private theorem partitionAllGo_eq (step rem : Nat) (xs cur : List α) (acc : Lis
 def partition (n : Nat) (xs : List α) : List (List α) :=
   (partitionAll n xs).filter fun ys => ys.length == n
 
+@[simp] theorem partitionAll_zero (xs : List α) : partitionAll 0 xs = [] := by
+  simp [partitionAll]
+
+@[simp] theorem partitionAll_nil (n : Nat) : partitionAll n ([] : List α) = [] := by
+  cases n <;> simp [partitionAll]
+
 theorem flatten_partitionAll (n : Nat) (xs : List α) (hn : 0 < n) :
     (partitionAll n xs).flatten = xs := by
   match n, xs with
-  | n + 1, [] => simp [partitionAll]
+  | n + 1, [] => simp
   | n + 1, x :: xs =>
     rw [partitionAll, List.flatten_cons, flatten_partitionAll (n + 1) (drop (n + 1) (x :: xs)) hn,
       take_append_drop]
 termination_by xs.length
 decreasing_by simp [drop]; omega
 
+theorem length_of_mem_partitionAll {n : Nat} {xs c : List α} (h : c ∈ partitionAll n xs) :
+    0 < c.length ∧ c.length ≤ n := by
+  match n, xs with
+  | 0, _ => simp at h
+  | n + 1, [] => simp at h
+  | n + 1, x :: xs =>
+    rw [partitionAll, List.mem_cons] at h
+    rcases h with rfl | h
+    · simp [length_take]
+      omega
+    · exact length_of_mem_partitionAll h
+termination_by xs.length
+decreasing_by simp [drop]; omega
+
+@[simp] theorem partition_zero (xs : List α) : partition 0 xs = [] := by
+  simp [partition]
+
+@[simp] theorem partition_nil (n : Nat) : partition n ([] : List α) = [] := by
+  simp [partition]
+
 theorem length_of_mem_partition {n : Nat} {xs ys : List α} (h : ys ∈ partition n xs) :
     ys.length = n := by
   exact beq_iff_eq.mp (List.mem_filter.mp h).2
+
+private theorem partition_step_of_lt (m : Nat) (xs : List α) (h : xs.length < m + 1) :
+    partition (m + 1) xs = [] := by
+  cases xs with
+  | nil => simp [partition]
+  | cons x xs =>
+    have hdrop : drop (m + 1) (x :: xs) = [] := by
+      simp [drop, List.drop_eq_nil_of_le (Nat.le_of_lt h)]
+    have htake : ((take (m + 1) (x :: xs)).length == m + 1) = false := by
+      rw [beq_eq_false_iff_ne, length_take, List.length_cons]
+      simp at h
+      omega
+    rw [partition, partitionAll, hdrop, partitionAll_nil, List.filter_cons, htake, List.filter_nil]
+    rfl
+
+private theorem partition_step_of_le (m : Nat) (xs : List α) (h : m + 1 ≤ xs.length) :
+    partition (m + 1) xs = take (m + 1) xs :: partition (m + 1) (drop (m + 1) xs) := by
+  cases xs with
+  | nil => simp at h
+  | cons x xs =>
+    have htake : ((take (m + 1) (x :: xs)).length == m + 1) = true := by
+      rw [beq_iff_eq, length_take, List.length_cons]
+      simp at h
+      omega
+    rw [partition, partitionAll, List.filter_cons, htake]
+    rfl
+
+theorem length_partition (n : Nat) (xs : List α) (hn : 0 < n) :
+    (partition n xs).length = xs.length / n := by
+  match n with
+  | m + 1 =>
+    by_cases h : xs.length < m + 1
+    · rw [partition_step_of_lt m xs h, Nat.div_eq_of_lt h]
+      rfl
+    · have hle : m + 1 ≤ xs.length := Nat.le_of_not_lt h
+      have hdiv : xs.length / (m + 1) = (xs.length - (m + 1)) / (m + 1) + 1 := by
+        rw [Nat.div_eq_ite]
+        simp [hle]
+      rw [partition_step_of_le m xs hle, List.length_cons,
+        length_partition (m + 1) (drop (m + 1) xs) hn, length_drop, hdiv]
+termination_by xs.length
+decreasing_by simp [drop]; omega
+
+theorem flatten_partition (n : Nat) (xs : List α) :
+    (partition n xs).flatten = take ((xs.length / n) * n) xs := by
+  match n with
+  | 0 => simp [take]
+  | m + 1 =>
+    by_cases h : xs.length < m + 1
+    · rw [partition_step_of_lt m xs h, Nat.div_eq_of_lt h]
+      simp [take]
+    · have hle : m + 1 ≤ xs.length := Nat.le_of_not_lt h
+      have hdiv : (xs.length / (m + 1)) * (m + 1) =
+          (m + 1) + ((xs.length - (m + 1)) / (m + 1)) * (m + 1) := by
+        rw [Nat.div_eq_ite]
+        simp [hle, Nat.add_mul, Nat.add_comm]
+      rw [partition_step_of_le m xs hle, List.flatten_cons,
+        flatten_partition (m + 1) (drop (m + 1) xs), length_drop, hdiv]
+      simp [take, drop, List.take_add]
+termination_by xs.length
+decreasing_by simp [drop]; omega
+
+theorem partition_eq_partitionAll_of_dvd {n : Nat} {xs : List α} (h : n ∣ xs.length) :
+    partition n xs = partitionAll n xs := by
+  match n, xs with
+  | 0, _ => simp
+  | m + 1, [] => simp
+  | m + 1, x :: xs =>
+    rcases h with ⟨k, hk⟩
+    cases k with
+    | zero => simp at hk
+    | succ k =>
+      rw [Nat.mul_succ] at hk
+      have hle : m + 1 ≤ (x :: xs).length := by omega
+      have hdvd : m + 1 ∣ (drop (m + 1) (x :: xs)).length :=
+        ⟨k, by rw [length_drop]; omega⟩
+      rw [partition_step_of_le m (x :: xs) hle,
+        partition_eq_partitionAll_of_dvd hdvd]
+      rw [partitionAll]
+termination_by xs.length
+decreasing_by simp [drop]; omega
 
 def interleave : List α → List α → List α
   | x :: xs, y :: ys => x :: y :: interleave xs ys
@@ -222,6 +377,12 @@ private theorem interleaveGo_eq (xs ys acc : List α) :
   funext α xs ys
   simp [interleaveTR, interleaveGo_eq]
 
+@[simp] theorem interleave_nil_left (ys : List α) : interleave [] ys = [] := rfl
+@[simp] theorem interleave_nil_right (xs : List α) : interleave xs [] = [] := by
+  cases xs <;> rfl
+@[simp] theorem interleave_cons_cons (x y : α) (xs ys : List α) :
+    interleave (x :: xs) (y :: ys) = x :: y :: interleave xs ys := rfl
+
 @[simp] theorem length_interleave (xs ys : List α) :
     (interleave xs ys).length = 2 * min xs.length ys.length := by
   induction xs generalizing ys with
@@ -233,11 +394,24 @@ private theorem interleaveGo_eq (xs ys acc : List α) :
 
 def interpose (sep : α) (xs : List α) : List α := xs.intersperse sep
 
+theorem interpose_eq_intersperse (sep : α) (xs : List α) :
+    interpose sep xs = xs.intersperse sep := rfl
+
+@[simp] theorem interpose_nil (sep : α) : interpose sep [] = [] := rfl
+@[simp] theorem interpose_singleton (sep x : α) : interpose sep [x] = [x] := rfl
+@[simp] theorem interpose_cons_cons (sep x y : α) (ys : List α) :
+    interpose sep (x :: y :: ys) = x :: sep :: interpose sep (y :: ys) := by
+  simp [interpose, List.intersperse]
+
 @[simp] theorem length_interpose (sep : α) (xs : List α) :
     (interpose sep xs).length = 2 * xs.length - 1 :=
   List.length_intersperse
 
 def distinct [BEq α] (xs : List α) : List α := xs.eraseDups
+
+theorem distinct_eq_eraseDups [BEq α] (xs : List α) : distinct xs = xs.eraseDups := rfl
+
+@[simp] theorem distinct_nil [BEq α] : distinct ([] : List α) = [] := rfl
 
 @[simp] theorem mem_distinct [BEq α] [LawfulBEq α] {x : α} {xs : List α} :
     x ∈ distinct xs ↔ x ∈ xs := List.mem_eraseDups
@@ -279,6 +453,76 @@ private theorem eraseRepsBy_loop_eq [BEq α] (prev : α) (xs acc : List α) :
   funext α _ xs
   cases xs <;> simp [dedupe, List.eraseReps, List.eraseRepsBy, eraseRepsBy_loop_eq]
 
+@[simp] theorem dedupe_nil [BEq α] : dedupe ([] : List α) = [] := rfl
+@[simp] theorem dedupe_singleton [BEq α] (x : α) : dedupe [x] = [x] := rfl
+
+theorem dedupe_eq_nil_iff [BEq α] (xs : List α) : dedupe xs = [] ↔ xs = [] := by
+  cases xs <;> simp [dedupe]
+
+private theorem mem_cons_dedupeAfter [BEq α] [LawfulBEq α] (prev x : α) (xs : List α) :
+    x ∈ prev :: dedupeAfter prev xs ↔ x ∈ prev :: xs := by
+  induction xs generalizing prev with
+  | nil => rfl
+  | cons y ys ih =>
+    by_cases h : (prev == y) = true
+    · have he := beq_iff_eq.mp h
+      subst he
+      simpa [dedupeAfter] using ih prev
+    · simp only [dedupeAfter, h, Bool.false_eq_true, ↓reduceIte]
+      rw [List.mem_cons, ih y, ← List.mem_cons]
+
+@[simp] theorem mem_dedupe [BEq α] [LawfulBEq α] {x : α} {xs : List α} :
+    x ∈ dedupe xs ↔ x ∈ xs := by
+  cases xs with
+  | nil => rfl
+  | cons y ys => exact mem_cons_dedupeAfter y x ys
+
+private theorem dedupeAfter_getElem?_succ_beq_false [BEq α] (prev : α) (xs : List α) (i : Nat)
+    {a b : α}
+    (ha : (prev :: dedupeAfter prev xs)[i]? = Option.some a)
+    (hb : (prev :: dedupeAfter prev xs)[i + 1]? = Option.some b) :
+    (a == b) = false := by
+  induction xs generalizing prev i with
+  | nil =>
+    cases i <;> simp [dedupeAfter] at hb
+  | cons x xs ih =>
+    by_cases h : (prev == x) = true
+    · simp only [dedupeAfter, h, ↓reduceIte] at ha hb
+      exact ih prev i ha hb
+    · simp only [dedupeAfter, h, Bool.false_eq_true, ↓reduceIte] at ha hb
+      cases i with
+      | zero =>
+        simp at ha hb
+        subst ha hb
+        exact Bool.eq_false_iff.mpr h
+      | succ i =>
+        exact ih x i ha hb
+
+theorem dedupe_getElem?_succ_beq_false [BEq α] (xs : List α) (i : Nat) {a b : α}
+    (ha : (dedupe xs)[i]? = Option.some a)
+    (hb : (dedupe xs)[i + 1]? = Option.some b) :
+    (a == b) = false := by
+  cases xs with
+  | nil => simp at ha
+  | cons x xs => exact dedupeAfter_getElem?_succ_beq_false x xs i ha hb
+
+private theorem all_zipWith_dedupeAfter [BEq α] (prev : α) (xs : List α) :
+    (List.zipWith (fun a b => !(a == b)) (prev :: dedupeAfter prev xs) (dedupeAfter prev xs)).all id =
+      true := by
+  induction xs generalizing prev with
+  | nil => rfl
+  | cons x xs ih =>
+    by_cases h : (prev == x) = true
+    · simpa [dedupeAfter, h] using ih prev
+    · have hnot : (!(prev == x)) = true := by simp [Bool.eq_false_iff.mpr h]
+      simpa [dedupeAfter, h, hnot] using ih x
+
+theorem all_zipWith_dedupe_rest [BEq α] (xs : List α) :
+    (List.zipWith (fun a b => !(a == b)) (dedupe xs) (rest (dedupe xs))).all id = true := by
+  cases xs with
+  | nil => rfl
+  | cons x xs => exact all_zipWith_dedupeAfter x xs
+
 private theorem dedupeAfter_sublist [BEq α] (prev : α) (xs : List α) :
     List.Sublist (dedupeAfter prev xs) xs := by
   induction xs generalizing prev with
@@ -302,14 +546,35 @@ def mapIndexed (f : Nat → α → β) (xs : List α) : List β := xs.mapIdx f
 def keepIndexed (f : Nat → α → Option β) (xs : List α) : List β :=
   keep id (mapIndexed f xs)
 
+theorem mapcat_eq_flatMap (f : α → List β) (xs : List α) : mapcat f xs = xs.flatMap f := rfl
+theorem keep_eq_filterMap (f : α → Option β) (xs : List α) : keep f xs = xs.filterMap f := rfl
+theorem mapIndexed_eq_mapIdx (f : Nat → α → β) (xs : List α) :
+    mapIndexed f xs = xs.mapIdx f := rfl
+theorem keepIndexed_eq_filterMap_mapIdx (f : Nat → α → Option β) (xs : List α) :
+    keepIndexed f xs = (xs.mapIdx f).filterMap id := rfl
+
+@[simp] theorem mapcat_nil (f : α → List β) : mapcat f [] = [] := rfl
+@[simp] theorem mapcat_cons (f : α → List β) (x : α) (xs : List α) :
+    mapcat f (x :: xs) = f x ++ mapcat f xs := List.flatMap_cons
+
 theorem mapcat_append (f : α → List β) (xs ys : List α) :
     mapcat f (xs ++ ys) = mapcat f xs ++ mapcat f ys := List.flatMap_append
+
+@[simp] theorem keep_nil (f : α → Option β) : keep f [] = [] := rfl
+@[simp] theorem keep_cons (f : α → Option β) (x : α) (xs : List α) :
+    keep f (x :: xs) =
+      match f x with
+      | none => keep f xs
+      | Option.some y => y :: keep f xs := List.filterMap_cons
 
 theorem keep_append (f : α → Option β) (xs ys : List α) :
     keep f (xs ++ ys) = keep f xs ++ keep f ys := List.filterMap_append
 
 @[simp] theorem length_mapIndexed (f : Nat → α → β) (xs : List α) :
     (mapIndexed f xs).length = xs.length := List.length_mapIdx
+
+@[simp] theorem getElem?_mapIndexed (f : Nat → α → β) (xs : List α) (i : Nat) :
+    (mapIndexed f xs)[i]? = (xs[i]?).map (f i) := List.getElem?_mapIdx
 
 theorem length_keepIndexed_le (f : Nat → α → Option β) (xs : List α) :
     (keepIndexed f xs).length ≤ xs.length := by
@@ -318,11 +583,32 @@ theorem length_keepIndexed_le (f : Nat → α → Option β) (xs : List α) :
 def reductions {β : Type u} {α : Type v} (f : β → α → β) (init : β) (xs : List α) : List β :=
   xs.scanl f init
 
-@[simp] theorem length_reductions {β : Type u} {α : Type v} (f : β → α → β) (init : β) (xs : List α) :
+theorem reductions_eq_scanl {β : Type u} {α : Type v} (f : β → α → β) (init : β) (xs : List α) :
+    reductions f init xs = xs.scanl f init := rfl
+
+@[simp] theorem length_reductions {β : Type u} {α : Type v}
+    (f : β → α → β) (init : β) (xs : List α) :
     (reductions f init xs).length = xs.length + 1 := List.length_scanl
 
-@[simp] theorem last_reductions {β : Type u} {α : Type v} (f : β → α → β) (init : β) (xs : List α) :
+@[simp] theorem last_reductions {β : Type u} {α : Type v}
+    (f : β → α → β) (init : β) (xs : List α) :
     last (reductions f init xs) = Option.some (xs.foldl f init) := List.getLast?_scanl
+
+theorem getElem?_reductions {β : Type u} {α : Type v}
+    (f : β → α → β) (init : β) (xs : List α) {i : Nat} (hi : i ≤ xs.length) :
+    (reductions f init xs)[i]? = Option.some ((take i xs).foldl f init) := by
+  induction xs generalizing init i with
+  | nil =>
+    have hi0 : i = 0 := Nat.eq_zero_of_le_zero hi
+    subst hi0
+    rfl
+  | cons x xs ih =>
+    rw [reductions, List.scanl_cons]
+    cases i with
+    | zero => rfl
+    | succ i =>
+      have hi' : i ≤ xs.length := Nat.le_of_succ_le_succ hi
+      simpa [reductions, take] using ih (f init x) hi'
 
 /-- The first `n` terms of repeated application, starting with the seed. -/
 def iterate : Nat → (α → α) → α → List α
@@ -350,21 +636,81 @@ private theorem iterateGo_eq (n : Nat) (f : α → α) (seed : α) (acc : List �
 def «repeat» (n : Nat) (x : α) : List α := List.replicate n x
 def range (n : Nat) : List Nat := List.range n
 
+theorem repeat_eq_replicate (n : Nat) (x : α) :
+    Leanclove.«repeat» n x = List.replicate n x := rfl
+theorem range_eq_list_range (n : Nat) : range n = List.range n := rfl
+
+@[simp] theorem iterate_zero (f : α → α) (seed : α) : iterate 0 f seed = [] := rfl
+@[simp] theorem iterate_succ (n : Nat) (f : α → α) (seed : α) :
+    iterate (n + 1) f seed = seed :: iterate n f (f seed) := rfl
+
 @[simp] theorem length_iterate (n : Nat) (f : α → α) (seed : α) :
     (iterate n f seed).length = n := by
   induction n generalizing seed with
   | zero => rfl
   | succ n ih => simp [iterate, ih]
 
+private theorem nat_repeat_apply (f : α → α) (i : Nat) (seed : α) :
+    Nat.repeat f i (f seed) = Nat.repeat f (i + 1) seed := by
+  induction i with
+  | zero => rfl
+  | succ i ih =>
+    change f (Nat.repeat f i (f seed)) = f (Nat.repeat f (i + 1) seed)
+    rw [ih]
+
+theorem nth_iterate (n : Nat) (f : α → α) (seed : α) (i : Nat) :
+    nth (iterate n f seed) i =
+      if i < n then Option.some (Nat.repeat f i seed) else none := by
+  induction n generalizing seed i with
+  | zero => simp [iterate]
+  | succ n ih =>
+    cases i with
+    | zero => simp [iterate, Nat.repeat]
+    | succ i =>
+      rw [iterate, nth_cons_succ, ih (f seed) i, nat_repeat_apply]
+      by_cases h : i < n
+      · have h1 : i + 1 < n + 1 := Nat.succ_lt_succ h
+        simp [h, h1]
+      · have h1 : ¬ (i + 1 < n + 1) := by omega
+        simp [h, h1]
+
 @[simp] theorem length_repeat (n : Nat) (x : α) : (Leanclove.«repeat» n x).length = n :=
   List.length_replicate
 
+@[simp] theorem mem_repeat {n : Nat} {x y : α} :
+    y ∈ Leanclove.«repeat» n x ↔ n ≠ 0 ∧ y = x :=
+  List.mem_replicate
+
+theorem getElem?_repeat (n : Nat) (x : α) (i : Nat) :
+    (Leanclove.«repeat» n x)[i]? = if i < n then Option.some x else none :=
+  List.getElem?_replicate
+
 @[simp] theorem length_range (n : Nat) : (range n).length = n := List.length_range
+
+theorem getElem?_range (n i : Nat) :
+    (range n)[i]? = if i < n then Option.some i else none := by
+  by_cases h : i < n
+  · simp [range, h]
+  · have hnone : (range n)[i]? = none := by
+      rw [List.getElem?_eq_none_iff, length_range]
+      omega
+    rw [hnone]
+    simp [h]
 
 /-- Return the first result accepted by an Option-valued callback. -/
 def some (f : α → Option β) (xs : List α) : Option β := xs.findSome? f
 def every? (p : α → Bool) (xs : List α) : Bool := xs.all p
 def notAny? (p : α → Bool) (xs : List α) : Bool := !(xs.any p)
+
+theorem some_eq_findSome? (f : α → Option β) (xs : List α) : some f xs = xs.findSome? f := rfl
+theorem every?_eq_all (p : α → Bool) (xs : List α) : every? p xs = xs.all p := rfl
+theorem notAny?_eq_not_any (p : α → Bool) (xs : List α) : notAny? p xs = !(xs.any p) := rfl
+
+@[simp] theorem some_nil (f : α → Option β) : some f [] = none := rfl
+@[simp] theorem some_cons (f : α → Option β) (x : α) (xs : List α) :
+    some f (x :: xs) = (f x).or (some f xs) := by
+  simp [some, List.findSome?_cons]
+  cases f x <;> rfl
 
 theorem some_eq_none_iff (f : α → Option β) (xs : List α) :
     some f xs = none ↔ ∀ x ∈ xs, f x = none := List.findSome?_eq_none_iff
