@@ -10,6 +10,7 @@ toolchain-check:
 	    echo "Lean version mismatch: lean-toolchain expects '$$expected', got '$$actual'" >&2; \
 	    exit 1; \
 	  fi
+	cmp lean-toolchain audit/lean-toolchain
 
 .PHONY: build
 build:
@@ -17,7 +18,7 @@ build:
 
 .PHONY: lint
 lint: build
-	leankeel --output text source check-source --config leankeel.toml --paths Leanclove.lean Leanclove LeancloveTest.lean LeancloveAudit.lean
+	leankeel --output text source check-source --config leankeel.toml --paths Leanclove.lean Leanclove LeancloveTest.lean
 
 .PHONY: test
 test: build
@@ -32,9 +33,17 @@ format-check:
 	treefmt --ci
 	git diff --check
 
+.PHONY: consumer-check
+consumer-check: build
+	bash scripts/consumer-check.sh
+
+# Mutation audit of the theorems with leanassay; slow and networked, so not part of `check`.
 .PHONY: audit
-audit: toolchain-check lint test
-	lake env lean -DwarningAsError=true LeancloveAudit.lean
+audit: toolchain-check
+	lake -d audit build --wfail
+
+.PHONY: verify
+verify: toolchain-check lint test consumer-check
 
 .PHONY: check
-check: format-check toolchain-check lint test audit
+check: format-check verify

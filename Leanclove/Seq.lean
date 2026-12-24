@@ -1,3 +1,5 @@
+import Std.Data.HashSet
+
 namespace Leanclove
 
 universe u v
@@ -431,7 +433,8 @@ theorem interpose_eq_intersperse (sep : α) (xs : List α) :
     (interpose sep xs).length = 2 * xs.length - 1 :=
   List.length_intersperse
 
-/-- Remove duplicates using `BEq` in O(n^2) time, keeping the first occurrence of each value. -/
+/-- Remove duplicates using `BEq` in O(n^2) time, keeping the first occurrence of each value.
+Use `distinctHash` for expected linear time when the elements are hashable. -/
 def distinct [BEq α] (xs : List α) : List α := xs.eraseDups
 
 theorem distinct_eq_eraseDups [BEq α] (xs : List α) : distinct xs = xs.eraseDups := rfl
@@ -454,6 +457,46 @@ theorem nodup_distinct [BEq α] [LawfulBEq α] (xs : List α) : (distinct xs).No
 termination_by xs.length
 decreasing_by
   exact Nat.lt_succ_of_le (List.length_filter_le _ _)
+
+private def distinctHashGo [BEq α] [Hashable α] :
+    List α → Std.HashSet α → List α → List α
+  | [], _, acc => acc.reverse
+  | x :: xs, seen, acc =>
+    if seen.contains x then distinctHashGo xs seen acc
+    else distinctHashGo xs (seen.insert x) (x :: acc)
+
+/-- Remove duplicates in expected O(n) time with a `Std.HashSet`, keeping the first occurrence of each value.
+Equal to `distinct` when `BEq` is an equivalence and `Hashable` agrees with it (`distinctHash_eq_distinct`);
+without those laws the results may differ. -/
+def distinctHash [BEq α] [Hashable α] (xs : List α) : List α := distinctHashGo xs ∅ []
+
+@[simp] theorem distinctHash_nil [BEq α] [Hashable α] : distinctHash ([] : List α) = [] := rfl
+
+private theorem distinctHashGo_eq [BEq α] [Hashable α] [EquivBEq α] [LawfulHashable α]
+    (xs : List α) (seen : Std.HashSet α) (acc : List α) :
+    distinctHashGo xs seen acc =
+      acc.reverse ++ (xs.filter fun x => !seen.contains x).eraseDups := by
+  induction xs generalizing seen acc with
+  | nil => simp [distinctHashGo]
+  | cons x xs ih =>
+    rw [distinctHashGo]
+    by_cases h : seen.contains x = true
+    · rw [ite_eq_left h, ih, List.filter_cons]
+      simp [h]
+    · have hfilter : (xs.filter fun y => !(seen.insert x).contains y) =
+          (xs.filter fun y => !seen.contains y).filter fun y => !(y == x) := by
+        rw [List.filter_filter]
+        congr 1
+        funext y
+        rw [Std.HashSet.contains_insert, Bool.not_or, BEq.comm (a := x)]
+      rw [ite_eq_right h, ih, hfilter, List.filter_cons]
+      simp [h, List.eraseDups_cons, List.append_assoc]
+
+theorem distinctHash_eq_distinct [BEq α] [Hashable α] [EquivBEq α] [LawfulHashable α]
+    (xs : List α) : distinctHash xs = distinct xs := by
+  have hfilter : (xs.filter fun x => !(∅ : Std.HashSet α).contains x) = xs := by simp
+  rw [distinctHash, distinctHashGo_eq, hfilter]
+  rfl
 
 private def dedupeAfter [BEq α] (prev : α) : List α → List α
   | [] => []
@@ -733,8 +776,9 @@ theorem getElem?_range (n i : Nat) :
     rw [hnone]
     simp [h]
 
-/-- Return the first `Option.some y` produced by `f` on `xs`, keeping `Option.some false` as a present value. -/
-def some (f : α → Option β) (xs : List α) : Option β := xs.findSome? f
+/-- Return the first `Option.some y` produced by `f` on `xs`, keeping `Option.some false` as a present value.
+Protected, so `some` still means `Option.some` after `open Leanclove`; call it as `Leanclove.some`. -/
+protected def some (f : α → Option β) (xs : List α) : Option β := xs.findSome? f
 
 /-- Return `true` when `p` holds for every element of `xs` (vacuously `true` on `[]`). -/
 def every? (p : α → Bool) (xs : List α) : Bool := xs.all p
@@ -742,18 +786,18 @@ def every? (p : α → Bool) (xs : List α) : Bool := xs.all p
 /-- Return `true` when `p` returns `false` for every element of `xs`. -/
 def notAny? (p : α → Bool) (xs : List α) : Bool := !(xs.any p)
 
-theorem some_eq_findSome? (f : α → Option β) (xs : List α) : some f xs = xs.findSome? f := rfl
+theorem some_eq_findSome? (f : α → Option β) (xs : List α) : Leanclove.some f xs = xs.findSome? f := rfl
 theorem every?_eq_all (p : α → Bool) (xs : List α) : every? p xs = xs.all p := rfl
 theorem notAny?_eq_not_any (p : α → Bool) (xs : List α) : notAny? p xs = !(xs.any p) := rfl
 
-@[simp] theorem some_nil (f : α → Option β) : some f [] = none := rfl
+@[simp] theorem some_nil (f : α → Option β) : Leanclove.some f [] = none := rfl
 @[simp] theorem some_cons (f : α → Option β) (x : α) (xs : List α) :
-    some f (x :: xs) = (f x).or (some f xs) := by
-  simp [some, List.findSome?_cons]
+    Leanclove.some f (x :: xs) = (f x).or (Leanclove.some f xs) := by
+  simp [Leanclove.some, List.findSome?_cons]
   cases f x <;> rfl
 
 theorem some_eq_none_iff (f : α → Option β) (xs : List α) :
-    some f xs = none ↔ ∀ x ∈ xs, f x = none := List.findSome?_eq_none_iff
+    Leanclove.some f xs = none ↔ ∀ x ∈ xs, f x = none := List.findSome?_eq_none_iff
 
 theorem every_eq_true_iff (p : α → Bool) (xs : List α) :
     every? p xs = true ↔ ∀ x ∈ xs, p x = true := List.all_eq_true

@@ -39,41 +39,38 @@
               && pkgs.lean4.version == expectedLeanVersion
             ) "lean-toolchain (${toolchainRaw}) does not match pkgs.lean4.version (${pkgs.lean4.version})";
             pkgs.lean4;
+          librarySources = [
+            ./lakefile.toml
+            ./lake-manifest.json
+            ./lean-toolchain
+            ./Leanclove.lean
+            ./Leanclove
+            ./LICENSE
+          ];
+          sourceOf =
+            files:
+            pkgs.lib.fileset.toSource {
+              root = ./.;
+              fileset = pkgs.lib.fileset.unions files;
+            };
         in
         {
           packages.default = pkgs.stdenv.mkDerivation {
             pname = "leanclove";
             inherit (lakeMeta) version;
-            src = pkgs.lib.fileset.toSource {
-              root = ./.;
-              fileset = pkgs.lib.fileset.unions [
-                ./lakefile.toml
-                ./lake-manifest.json
-                ./lean-toolchain
-                ./Leanclove.lean
-                ./Leanclove
-                ./LeancloveTest.lean
-                ./LeancloveAudit.lean
-                ./Makefile
-                ./leankeel.toml
-                ./LICENSE
-              ];
-            };
-            nativeBuildInputs = [
-              checkedLean4
-              inputs.leankeel.packages.${system}.default
-            ];
+            src = sourceOf librarySources;
+            nativeBuildInputs = [ checkedLean4 ];
             buildPhase = ''
               runHook preBuild
               export HOME="$TMPDIR"
-              make audit
+              lake build --wfail Leanclove
               runHook postBuild
             '';
             installPhase = ''
               runHook preInstall
-              mkdir -p "$out"
+              mkdir -p "$out/.lake"
               cp -r Leanclove.lean Leanclove lakefile.toml lake-manifest.json lean-toolchain LICENSE "$out/"
-              cp -r .lake/build "$out/build"
+              cp -r .lake/build "$out/.lake/build"
               runHook postInstall
             '';
             meta = {
@@ -85,6 +82,36 @@
                 "aarch64-darwin"
               ];
             };
+          };
+
+          checks.default = pkgs.stdenv.mkDerivation {
+            pname = "leanclove-check";
+            inherit (lakeMeta) version;
+            src = sourceOf (
+              librarySources
+              ++ [
+                ./LeancloveTest.lean
+                ./Makefile
+                ./audit/lean-toolchain
+                ./leankeel.toml
+                ./scripts/consumer-check.sh
+              ]
+            );
+            nativeBuildInputs = [
+              checkedLean4
+              inputs.leankeel.packages.${system}.default
+            ];
+            buildPhase = ''
+              runHook preBuild
+              export HOME="$TMPDIR"
+              make verify
+              runHook postBuild
+            '';
+            installPhase = ''
+              runHook preInstall
+              touch "$out"
+              runHook postInstall
+            '';
           };
 
           treefmt = {

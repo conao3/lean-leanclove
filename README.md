@@ -21,23 +21,51 @@
 
 # leanclove
 
-Lean 4 versions of selected `clojure.core` functions, with machine-checked laws.
-leanclove works on ordinary Lean lists, options, and hash maps, and depends only on Lean's standard library.
+Lean 4 has no `split-with`, `partition-all`, `frequencies`, or `select-keys` under the names Clojure programmers know, so each project writes its own recursive version and then proves by hand that it loses no elements. leanclove provides these functions together with their proofs.
 
-The name pairs `lean` with `clove`, derived from Clojure.
+```sh
+lake update leanclove  # after adding the [[require]] entry shown in Install
+```
+
+Before, with a handwritten function and proof:
+
+```lean
+def splitWith (p : Nat → Bool) : List Nat → List Nat × List Nat
+  | [] => ([], [])
+  | x :: xs =>
+    if p x then
+      let (before, after) := splitWith p xs
+      (x :: before, after)
+    else ([], x :: xs)
+
+theorem splitWith_append (p : Nat → Bool) (xs : List Nat) :
+    (splitWith p xs).1 ++ (splitWith p xs).2 = xs := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih => by_cases h : p x <;> simp [splitWith, h, ih]
+```
+
+After, with leanclove:
 
 ```lean
 import Leanclove
 
-#eval Leanclove.splitWith (· < 3) [1, 2, 3, 1]  -- ([1, 2], [3, 1])
-#eval Leanclove.partitionAll 2 [1, 2, 3, 4, 5]  -- [[1, 2], [3, 4], [5]]
-#eval Leanclove.reductions (· + ·) 0 [1, 2, 3]  -- [0, 1, 3, 6]
-#eval Leanclove.get (Leanclove.frequencies ["a", "b", "a"]) "a"  -- some 2
+#eval Leanclove.splitWith (fun x => x < 3) [1, 2, 3, 1]  -- ([1, 2], [3, 1])
 
-example (n : Nat) (xs : List Nat) :
-    Leanclove.take n xs ++ Leanclove.drop n xs = xs :=
-  Leanclove.take_append_drop n xs
+example (p : Nat → Bool) (xs : List Nat) :
+    (Leanclove.splitWith p xs).1 ++ (Leanclove.splitWith p xs).2 = xs := by simp
 ```
+
+More examples:
+
+```lean
+#eval Leanclove.partitionAll 2 [1, 2, 3, 4, 5]  -- [[1, 2], [3, 4], [5]]
+#eval Leanclove.reductions (fun acc x => acc + x) 0 [1, 2, 3]  -- [0, 1, 3, 6]
+#eval Leanclove.get (Leanclove.frequencies ["a", "b", "a"]) "a"  -- some 2
+```
+
+leanclove works on ordinary Lean lists, options, and hash maps, and depends only on Lean's standard library.
+The name pairs `lean` with `clove`, derived from Clojure.
 
 ## Install
 
@@ -47,12 +75,12 @@ Use Lean `leanprover/lean4:v4.35.0`. Add the following to your project's `lakefi
 [[require]]
 name = "leanclove"
 git = "https://github.com/conao3/lean-leanclove.git"
-rev = "master"
+rev = "v0.1.0"
 ```
 
-Run `lake update leanclove`, then `import Leanclove` (or import individual modules `Leanclove.Seq`, `Leanclove.Map`, and `Leanclove.Function`). Pin `rev` to a commit for reproducible builds.
+Run `lake update leanclove`, then `import Leanclove` (or import individual modules `Leanclove.Seq`, `Leanclove.Map`, and `Leanclove.Function`).
 
-Prefer qualified calls such as `Leanclove.some`, `Leanclove.repeat`, and `Leanclove.partial`, or selective imports such as `open Leanclove (splitWith partitionAll frequencies)`. Opening the full `Leanclove` namespace introduces `Leanclove.some` alongside `Option.some`, while `repeat` and `partial` are reserved Lean keywords.
+Call functions qualified (`Leanclove.frequencies`), open selected names (`open Leanclove (splitWith partitionAll frequencies)`), or open the whole namespace. `Leanclove.some` is `protected`, so `some` still means `Option.some` after `open Leanclove`. `repeat` and `partial` are reserved Lean keywords. Always write `Leanclove.some`, `Leanclove.repeat`, and `Leanclove.partial` in full.
 
 ## Functions and proofs
 
@@ -60,9 +88,9 @@ Prefer qualified calls such as `Leanclove.some`, `Leanclove.repeat`, and `Leancl
 | --- | --- | --- |
 | List access and construction | `first`, `rest`, `next`, `cons`, `conj`, `concat`, `last`, `butlast`, `nth` | Base and cons reductions, `butlast` and `last` reconstruction, concatenation associativity, and out-of-range indexing |
 | Slices and chunks | `take`, `drop`, `takeWhile`, `dropWhile`, `splitAt`, `splitWith`, `partition`, `partitionAll`, `interleave`, `interpose` | Prefix/suffix reconstruction, split lengths and predicate boundaries, chunk counts and flatten laws, interleave and interpose reductions |
-| Transformations and queries | `distinct`, `dedupe`, `mapcat`, `keep`, `mapIndexed`, `keepIndexed`, `reductions`, `some`, `every?`, `notAny?` | Membership, `Nodup`, and adjacent-distinctness laws, indexed lookup for `mapIndexed` and `reductions`, append and predicate equivalences |
+| Transformations and queries | `distinct`, `distinctHash`, `dedupe`, `mapcat`, `keep`, `mapIndexed`, `keepIndexed`, `reductions`, `some`, `every?`, `notAny?` | Membership, `Nodup`, and adjacent-distinctness laws, equality of `distinctHash` and `distinct`, indexed lookup for `mapIndexed` and `reductions`, append and predicate equivalences |
 | Finite generators | `iterate`, `repeat`, `range` | Exact lengths and element-by-index characterization |
-| Maps and aggregations | `get`, `assoc`, `dissoc`, `update`, `merge`, `selectKeys`, `zipmap`, `groupBy`, `frequencies` | Same-key and cross-key lookup laws, stored-key preservation for `selectKeys`, group and frequency presence/absence and total count sum |
+| Maps and aggregations | `get`, `assoc`, `dissoc`, `update`, `merge`, `selectKeys`, `zipmap`, `groupBy`, `frequencies` | Same-key and cross-key lookup laws, stored-key laws for `selectKeys` and `update`, equivalence of `update` with lookup then `assoc`, group and frequency presence/absence and total count sum |
 | Function helpers | `identity`, `constantly`, `comp`, `partial`, `complement`, `fnil`, `juxt` | Pointwise application, composition associativity and identity, double complement, `Option` fallback, and `juxt` indexing |
 
 ## Differences from Clojure
@@ -72,18 +100,25 @@ Prefer qualified calls such as `Leanclove.some`, `Leanclove.repeat`, and `Leancl
 - **Absence and `Option` callbacks**: `first`, `next`, `last`, `nth`, and `get` return `Option` (`nth` and `get` take no default-value argument, and out-of-range `nth` returns `none`). `keep`, `keepIndexed`, and `some` accept `Option`-valued callbacks and keep `Option.some false` as a present result.
 - **Fixed arities and list order**: `conj` prepends to lists. `assoc` and `dissoc` handle a single key, `concat`, `interleave`, and `merge` take two arguments (`merge` prefers the right map), and `update` passes the existing entry as `Option α`. `comp` composes two unary functions, `partial` fixes one argument of a binary function, and `juxt` accepts a homogeneous `List (α → β)`.
 - **Counts, chunks, and pairing**: `take`, `drop`, `splitAt`, `partition`, `partitionAll`, `iterate`, `repeat`, and `range` take `Nat` counts. `splitAt n xs` returns `(xs, [])` when `n` exceeds `xs.length`, and `splitWith p xs` splits before the first element failing `p`. `partition` and `partitionAll` produce non-overlapping chunks without `step` or `pad` overloads and return `[]` for size `0` (`partition` drops a short trailing chunk; `partitionAll` keeps it). `interleave` and `zipmap` stop at the shorter list, with `zipmap` keeping the last value on duplicate keys. `range n` starts at `0`, `iterate n f seed` starts at `seed`, and `reductions` requires an explicit `init`.
-- **Equality, hashing, and complexity**: `distinct` and `dedupe` require only `[BEq α]`; `distinct` delegates to `List.eraseDups` in O(n^2) time while keeping the first occurrence, whereas `dedupe`, `partitionAll`, `interleave`, and `iterate` execute tail-recursively at runtime via `@[csimp]`. On maps with non-structural `BEq`, `assoc` replaces an equivalent stored key while `selectKeys` preserves the original stored key (`getKey?_selectKeys` assumes `[EquivBEq κ] [LawfulHashable κ]`). Value-equality laws for `distinct`, `dedupe`, and map lookups assume `[LawfulBEq]`.
+- **Equality, hashing, and complexity**: `distinct` and `dedupe` require only `[BEq α]`. `distinct` keeps the first occurrence in O(n^2) time through `List.eraseDups`. With `[Hashable α]`, `distinctHash` returns the same list in expected O(n) time, like Clojure's `distinct`. `dedupe`, `partitionAll`, `interleave`, and `iterate` execute tail-recursively at runtime via `@[csimp]`. `update` looks its key up once. On maps with non-structural `BEq`, `assoc` and `update` replace an equivalent stored key while `selectKeys` preserves the original stored key. Map laws and `distinctHash_eq_distinct` assume `[EquivBEq]` and `[LawfulHashable]`, which hold for every key type with `[LawfulBEq]`. Membership laws for `distinct` and `dedupe` assume `[LawfulBEq]`.
 
 ## Development
 
 ```sh
-nix develop -c make check         # format-check, toolchain-check, build, lint, test, and audit
+nix develop -c make check         # format-check, toolchain-check, build, lint, test, and consumer-check
 nix develop -c make build         # build library and test modules with warnings as errors
 nix develop -c make lint          # run leankeel source checks
 nix develop -c make test          # run Lean compile-time guard and theorem tests
+nix develop -c make consumer-check  # build and run a separate package that requires leanclove
+nix develop -c make audit         # run leanassay mutation checks on the theorems (local only)
 nix develop -c make format-check  # check Nix formatting (treefmt) and whitespace (git diff --check)
-nix build --no-link               # run sandboxed Nix package build and verification
+nix build --no-link               # build the library package in the Nix sandbox
+nix flake check                   # run the same verification as make check in the Nix sandbox
 ```
+
+`make audit` builds the separate Lake package in `audit/`, which requires [leanassay](https://github.com/conao3/lean-leanassay) and checks that wrong versions of each function break its theorems. It downloads dependencies and is not part of `make check` or CI, and `leanclove` itself has no dependencies.
+
+CI runs `make check` and `nix build` on x86_64 Linux and Apple silicon macOS.
 
 `treefmt` formats `*.nix` files (`nix develop -c make format`). With Lean 4.35.0 on your `PATH`, you can also run `lake build --wfail` and `lake test` directly.
 

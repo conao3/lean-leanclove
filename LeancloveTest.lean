@@ -68,9 +68,12 @@ namespace Leanclove.Test
 
 #guard distinct [3, 1, 3, 2, 1] == [3, 1, 2]
 #guard distinct ([] : List Nat) == []
+#guard distinctHash [3, 1, 3, 2, 1] == [3, 1, 2]
+#guard distinctHash ([] : List Nat) == []
 #guard dedupe [3, 3, 1, 3, 3, 2, 2] == [3, 1, 3, 2]
 #guard dedupe ([] : List Nat) == []
 #guard (dedupe (range 100000)).length == 100000
+#guard distinctHash (range 100000) == range 100000
 #guard (partitionAll 1 (range 100000)).length == 100000
 #guard (interleave (range 100000) (range 100000)).length == 200000
 #guard (iterate 100000 (fun n => n + 1) 0).length == 100000
@@ -162,6 +165,17 @@ private instance : LawfulHashable SelectionKey where
   let first : SelectionKey := { id := 1, label := "first" }
   let second : SelectionKey := { id := 1, label := "second" }
   (distinct [first, second]).map SelectionKey.label == ["first"]
+
+#guard
+  let first : SelectionKey := { id := 1, label := "first" }
+  let second : SelectionKey := { id := 1, label := "second" }
+  (distinctHash [first, second]).map SelectionKey.label == ["first"]
+
+#guard
+  let stored : SelectionKey := { id := 1, label := "stored" }
+  let requested : SelectionKey := { id := 1, label := "requested" }
+  let updated := update (zipmap [stored] [42]) requested fun old => old.getD 0 + 1
+  updated.toList.map (fun (k, v) => (k.label, v)) == [("requested", 43)]
 
 #guard get (groupBy (· % 2) [1, 3, 2, 5, 4]) 1 == Option.some [1, 3, 5]
 #guard get (groupBy (· % 2) [1, 3, 2, 5, 4]) 0 == Option.some [2, 4]
@@ -271,6 +285,34 @@ example (mp : Std.HashMap SelectionKey Nat) (keys : List SelectionKey) (key : Se
     (selectKeys mp keys).getKey? key = if keys.contains key then mp.getKey? key else none :=
   getKey?_selectKeys mp keys key
 
+example (xs : List SelectionKey) : distinctHash xs = distinct xs :=
+  distinctHash_eq_distinct xs
+
+-- Map laws apply to keys whose `BEq` is an equivalence coarser than equality.
+example (mp other : Std.HashMap SelectionKey Nat) (k q : SelectionKey) (v : Nat)
+    (f : Option Nat → Nat) :
+    get (assoc mp k v) q = (if k == q then Option.some v else get mp q) ∧
+    get (dissoc mp k) q = (if k == q then none else get mp q) ∧
+    get (update mp k f) q = (if k == q then Option.some (f (get mp k)) else get mp q) ∧
+    (update mp k f).getKey? q = (if k == q then Option.some k else mp.getKey? q) ∧
+    (update mp k f).Equiv (assoc mp k (f (get mp k))) ∧
+    get (merge mp other) q = (get other q).or (get mp q) :=
+  ⟨get_assoc mp k q v, get_dissoc mp k q, get_update_query mp k q f, getKey?_update mp k q f,
+    update_equiv_assoc mp k f, get_merge mp other q⟩
+
+example (mp : Std.HashMap SelectionKey Nat) (keys : List SelectionKey) (key : SelectionKey) :
+    get (selectKeys mp keys) key = if keys.contains key then get mp key else none :=
+  get_selectKeys mp keys key
+
+example (f : Nat → SelectionKey) (xs : List Nat) (keys : List SelectionKey) (key : SelectionKey) :
+    (get (groupBy f xs) key).getD [] = xs.filter (fun x => f x == key) ∧
+    (get (frequencies keys) key).getD 0 = keys.countP (fun k => k == key) ∧
+    ((frequencies keys).toList.map Prod.snd).sum = keys.length :=
+  ⟨getD_groupBy f xs key, getD_frequencies keys key, sum_frequencies keys⟩
+
+example (f : Nat → String) (xs : List Nat) :
+    @groupBy Nat String _ _ f xs = groupBy f xs := rfl
+
 example (f : Nat → Nat) (xs : List Nat) (k : Nat) :
     (get (groupBy f xs) k = none ↔ ∀ x ∈ xs, (f x == k) = false) ∧
     (get (frequencies xs) k = none ↔ ∀ x ∈ xs, (x == k) = false) ∧
@@ -289,3 +331,14 @@ example (f : String → Nat) (g : Bool → String) (p : Nat → Bool) (b : Bool)
 end TheoremExamples
 
 end Leanclove.Test
+
+-- With `Leanclove` opened outside its namespace, `some` still means `Option.some`.
+section OpenNamespace
+
+open Leanclove
+
+#guard first [1, 2] == some 1
+#guard (match get (frequencies ["a", "a"]) "a" with | some n => n | none => 0) == 2
+#guard Leanclove.some (fun n => if n > 1 then some n else none) [1, 2, 3] == some 2
+
+end OpenNamespace
