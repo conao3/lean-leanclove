@@ -37,7 +37,7 @@ Individual `Makefile` targets (run via `nix develop -c make <target>`):
 - `make consumer-check`: run `scripts/consumer-check.sh`.
 - `make verify`: run `toolchain-check`, `lint`, `test`, and `consumer-check`.
 - `make check`: run `format-check` and `verify`.
-- `make audit`: run `lake -d audit build --wfail`. It downloads `leanassay` and takes several minutes, so run it locally after changing a public function or theorem; `make check` and CI do not run it.
+- `make audit`: run `lake -d audit build --wfail`. It downloads `leanassay` and takes several minutes; `make check` does not run it, while CI runs it in the `audit` job on `ubuntu-latest`. Run it locally after changing a public function or theorem.
 
 Whenever `.github/workflows/*.yml` `uses:` entries change, update `.github/workflows/actions.lock` with `gh actions-lock --no-interactive` and verify with `gh actions-lock --verify`.
 

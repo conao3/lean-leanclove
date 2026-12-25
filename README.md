@@ -110,15 +110,15 @@ nix develop -c make build         # build library and test modules with warnings
 nix develop -c make lint          # run leankeel source checks
 nix develop -c make test          # run Lean compile-time guard and theorem tests
 nix develop -c make consumer-check  # build and run a separate package that requires leanclove
-nix develop -c make audit         # run leanassay mutation checks on the theorems (local only)
+nix develop -c make audit         # run leanassay mutation checks on the theorems
 nix develop -c make format-check  # check Nix formatting (treefmt) and whitespace (git diff --check)
 nix build --no-link               # build the library package in the Nix sandbox
 nix flake check                   # run the same verification as make check in the Nix sandbox
 ```
 
-`make audit` builds the separate Lake package in `audit/`, which requires [leanassay](https://github.com/conao3/lean-leanassay) and checks that wrong versions of each function break its theorems. It downloads dependencies and is not part of `make check` or CI, and `leanclove` itself has no dependencies.
+`make audit` builds the separate Lake package in `audit/`, which requires [leanassay](https://github.com/conao3/lean-leanassay) and checks that wrong versions of each function break its theorems. It downloads dependencies and is not part of `make check`, and `leanclove` itself has no dependencies.
 
-CI runs `make check` and `nix build` on x86_64 Linux and Apple silicon macOS.
+CI runs `nix flake check`, `make check`, and `nix build --no-link` on x86_64 Linux and Apple silicon macOS, plus `make audit` on x86_64 Linux.
 
 `treefmt` formats `*.nix` files (`nix develop -c make format`). With Lean 4.35.0 on your `PATH`, you can also run `lake build --wfail` and `lake test` directly.
 
