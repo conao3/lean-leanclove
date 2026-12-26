@@ -78,7 +78,7 @@ git = "https://github.com/conao3/lean-leanclove.git"
 rev = "v0.1.0"
 ```
 
-Run `lake update leanclove`, then `import Leanclove` (or import individual modules `Leanclove.Seq`, `Leanclove.Map`, and `Leanclove.Function`).
+Run `lake update leanclove`, then `import Leanclove` (or import individual modules `Leanclove.Seq`, `Leanclove.Map`, `Leanclove.Function`, `Leanclove.Str`, `Leanclove.Set`, and `Leanclove.Transducer`).
 
 Call functions qualified (`Leanclove.frequencies`), open selected names (`open Leanclove (splitWith partitionAll frequencies)`), or open the whole namespace. `Leanclove.some` is `protected`, so `some` still means `Option.some` after `open Leanclove`. `repeat` and `partial` are reserved Lean keywords. Always write `Leanclove.some`, `Leanclove.repeat`, and `Leanclove.partial` in full.
 
@@ -134,7 +134,7 @@ nix flake check                   # run the same verification as make check in t
 
 `make audit` builds the separate Lake package in `audit/`, which requires [leanassay](https://github.com/conao3/lean-leanassay) and checks that wrong versions of each function break its theorems. It downloads dependencies and is not part of `make check`, and `leanclove` itself has no dependencies.
 
-CI runs `nix flake check`, `make check`, and `nix build --no-link` on x86_64 Linux and Apple silicon macOS, plus `make audit` on x86_64 Linux.
+CI runs `nix flake check`, `make check`, and `nix build --no-link` on x86_64 Linux, plus `make audit`, for pushes to `master` and pull requests. The same checks except `make audit` run on Apple silicon macOS weekly and on manual dispatch.
 
 `treefmt` formats `*.nix` files (`nix develop -c make format`). With Lean 4.35.0 on your `PATH`, you can also run `lake build --wfail` and `lake test` directly.
 

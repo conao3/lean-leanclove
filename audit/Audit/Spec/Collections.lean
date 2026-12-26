@@ -57,6 +57,11 @@ theorem trimmed_eq (s : String) : trimmed s =
     ((s.toList.dropWhile Str.whitespace).reverse.dropWhile Str.whitespace).reverse :=
   Str.trim_toList s
 
+def blank (s : String) : Bool := Str.blank? s
+
+theorem blank_iff (s : String) : blank s ↔ ∀ c ∈ s.toList, Str.whitespace c :=
+  Str.blank_iff s
+
 def fields (s : String) : String :=
   Str.join ":" (Str.split s ",")
 

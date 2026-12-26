@@ -85,6 +85,8 @@ namespace Leanclove.Test
 #guard mapIndexed (· + ·) ([] : List Nat) == []
 #guard keepIndexed (fun i x => if x == 20 then none else Option.some i) [10, 20, 30] == [0, 2]
 #guard keepIndexed (fun i (_ : Nat) => Option.some i) [] == []
+#guard keepIndexed (fun i x => if i % 2 == 0 then Option.some (i + x) else none) (range 100000) ==
+  (range 50000).map (4 * ·)
 #guard reductions (· + ·) 10 [1, 2, 3] == [10, 11, 13, 16]
 #guard reductions (· + ·) 0 [1, 2, 3] == [0, 1, 3, 6]
 #guard reductions (· + ·) 10 ([] : List Nat) == [10]
@@ -347,7 +349,11 @@ namespace Leanclove.Test
 
 #guard Str.trim "" == ""
 #guard Str.trim " \t λ  x\r\n" == "λ  x"
+#guard Str.trim " \t\u3000" == ""
+#guard Str.trim " \u00a0 x \u00a0 " == "\u00a0 x \u00a0"
+#guard Str.trim (String.ofList (List.replicate 100000 ' ') ++ "x y ") == "x y"
 #guard Str.blank? ""
+#guard Str.blank? (String.ofList (List.replicate 100000 ' '))
 #guard Str.blank? "\t\n\r　"
 #guard !Str.blank? " x "
 #guard !Str.blank? "\u00a0"

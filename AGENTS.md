@@ -6,6 +6,9 @@
 - `Leanclove/Seq.lean`: finite list operations, tail-recursive `@[csimp]` runtime equivalents, and sequence laws.
 - `Leanclove/Map.lean`: `Std.HashMap` operations, grouping, frequency counting, and map laws.
 - `Leanclove/Function.lean`: function combinators and pointwise/extensional laws.
+- `Leanclove/Str.lean`: string operations with literal separators, in-place `@[csimp]` runtime equivalents, and character-list laws.
+- `Leanclove/Set.lean`: `Std.HashSet` operations and membership laws.
+- `Leanclove/Transducer.lean`: composable transducers over finite lists and equivalence to eager pipelines.
 - `LeancloveTest.lean`: compile-time `#guard` tests (including 100,000-element stack-safety checks) and theorem regression `example` blocks run by `lake test`.
 - `audit/`: separate Lake package that runs `leanassay` (`#assay`) mutation checks. `audit/Audit/Spec/*.lean` holds `Int` instances of the public functions with the library laws they must satisfy, and `audit/Audit/*.lean` holds the `#assay` commands.
 - `scripts/consumer-check.sh`: builds and runs a temporary Lake package that requires `leanclove` by path.
@@ -14,7 +17,9 @@
 - `leankeel.toml`: six `deny` rules (`hasSorry`, `leankeel.customAxiom`, `leankeel.nonStandardAxiom`, `leankeel.unsafeDecl`, `leankeel.externDecl`, `leankeel.implementedBy`). `leankeel.nonStandardAxiom` permits `propext`, `Classical.choice`, and `Quot.sound`; `Std.HashMap` depends on `Classical.choice`.
 - `Makefile`: unified verification targets (`check`, `verify`, `format`, `format-check`, `toolchain-check`, `build`, `lint`, `test`, `consumer-check`, `audit`).
 - `flake.nix` and `flake.lock`: Nix development shell, `treefmt` (`nixfmt` for `*.nix`), `packages.default` (the library with its Lake build outputs in `.lake/build`), and `checks.default` (`make verify` in the sandbox).
-- `.github/workflows/ci.yml` and `.github/workflows/actions.lock`: GitHub Actions CI workflow (`ubuntu-latest` and `macos-15`) and pinned action commit lockfile.
+- `.github/workflows/ci.yml`: CI workflow on `ubuntu-latest` for pushes to `master` and pull requests. The `audit` job uses the `audit` development shell in `flake.nix`, which leaves out `leankeel` and `treefmt`.
+- `.github/workflows/ci-macos.yml`: the same checks except `make audit` on `macos-15`, weekly and on manual dispatch.
+- `.github/workflows/actions.lock`: pinned action commit lockfile.
 
 ## Verification Commands
 

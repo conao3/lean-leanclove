@@ -127,6 +127,14 @@
               config.treefmt.build.wrapper
             ];
           };
+
+          # `make audit` needs neither leankeel nor treefmt, so CI skips building them.
+          devShells.audit = pkgs.mkShell {
+            packages = [
+              checkedLean4
+              pkgs.gnumake
+            ];
+          };
         };
     };
 }

@@ -625,6 +625,30 @@ def mapIndexed (f : Nat → α → β) (xs : List α) : List β := xs.mapIdx f
 def keepIndexed (f : Nat → α → Option β) (xs : List α) : List β :=
   keep id (mapIndexed f xs)
 
+private def keepIndexedGo (f : Nat → α → Option β) : List α → Nat → List β → List β
+  | [], _, acc => acc.reverse
+  | x :: xs, i, acc =>
+    match f i x with
+    | none => keepIndexedGo f xs (i + 1) acc
+    | Option.some y => keepIndexedGo f xs (i + 1) (y :: acc)
+
+private def keepIndexedTR (f : Nat → α → Option β) (xs : List α) : List β :=
+  keepIndexedGo f xs 0 []
+
+private theorem keepIndexedGo_eq (f : Nat → α → Option β) (xs : List α) (i : Nat) (acc : List β) :
+    keepIndexedGo f xs i acc =
+      acc.reverse ++ (xs.mapIdx fun j x => f (j + i) x).filterMap id := by
+  induction xs generalizing i acc with
+  | nil => simp [keepIndexedGo]
+  | cons x xs ih =>
+    cases h : f i x <;>
+      simp [keepIndexedGo, h, ih, List.mapIdx_cons, Nat.add_assoc, Nat.add_comm 1]
+
+-- Build the result in one pass at runtime instead of filtering an intermediate mapped list.
+@[csimp] private theorem keepIndexed_eq_keepIndexedTR : @keepIndexed = @keepIndexedTR := by
+  funext α β f xs
+  simp [keepIndexed, keep, mapIndexed, keepIndexedTR, keepIndexedGo_eq]
+
 theorem mapcat_eq_flatMap (f : α → List β) (xs : List α) : mapcat f xs = xs.flatMap f := rfl
 theorem keep_eq_filterMap (f : α → Option β) (xs : List α) : keep f xs = xs.filterMap f := rfl
 theorem mapIndexed_eq_mapIdx (f : Nat → α → β) (xs : List α) :

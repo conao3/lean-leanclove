@@ -14,6 +14,47 @@ def trim (s : String) : String :=
 /-- True for empty and whitespace-only strings. -/
 def blank? (s : String) : Bool := s.toList.all whitespace
 
+private theorem dropWhile_eq_of_append {p : Char → Bool} {xs ys zs : List Char}
+    (happ : ys ++ zs = xs) (hall : ys.all p) (hhead : zs.head?.any p = false) :
+    xs.dropWhile p = zs := by
+  rw [← happ, List.dropWhile_append_of_pos (List.all_eq_true.mp hall)]
+  cases zs with
+  | nil => rfl
+  | cons z zs => simp_all
+
+private theorem toList_dropWhile (p : Char → Bool) (s : String.Slice) :
+    (s.dropWhile p).copy.toList = s.copy.toList.dropWhile p := by
+  refine (dropWhile_eq_of_append (ys := (s.takeWhile p).copy.toList) ?_ ?_ ?_).symm
+  · rw [← String.toList_append, String.Slice.takeWhile_append_dropWhile]
+  · rw [← String.Slice.all_bool_eq, String.Slice.all_takeWhile]
+  · rw [← String.Slice.startsWith_bool_eq_head?, String.Slice.startsWith_dropWhile]
+
+private theorem toList_dropEndWhile (p : Char → Bool) (s : String.Slice) :
+    (s.dropEndWhile p).copy.toList = (s.copy.toList.reverse.dropWhile p).reverse := by
+  refine List.reverse_eq_iff.mp
+    (dropWhile_eq_of_append (ys := (s.takeEndWhile p).copy.toList.reverse) ?_ ?_ ?_).symm
+  · rw [← List.reverse_append, ← String.toList_append,
+      String.Slice.dropEndWhile_append_takeEndWhile]
+  · rw [List.all_reverse, ← String.Slice.revAll_bool_eq, String.Slice.revAll_takeEndWhile]
+  · rw [List.head?_reverse, ← String.Slice.endsWith_bool_eq_getLast?,
+      String.Slice.endsWith_dropEndWhile]
+
+-- Scan the string in place at runtime without changing the proof API.
+private def trimSlice (s : String) : String :=
+  ((s.toSlice.dropWhile whitespace).dropEndWhile whitespace).copy
+
+@[csimp] private theorem trim_eq_trimSlice : @trim = @trimSlice := by
+  funext s
+  apply String.toList_injective
+  simp only [trim, trimSlice, toList_dropEndWhile, toList_dropWhile, String.toList_ofList,
+    String.copy_toSlice]
+
+private def blankScan (s : String) : Bool := s.all whitespace
+
+@[csimp] private theorem blank_eq_blankScan : @blank? = @blankScan := by
+  funext s
+  simp [blank?, blankScan]
+
 /-- Join strings with exactly one separator between fields, returning "" for no fields. -/
 def join (sep : String) (xs : List String) := sep.intercalate xs
 

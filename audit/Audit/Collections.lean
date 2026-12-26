@@ -8,5 +8,6 @@ import Audit.Spec.Collections
 #assay Audit.updated
 #assay Audit.pipeline
 #assay Audit.trimmed
+#assay Audit.blank
 #assay Audit.fields
 #assay Audit.normalized
