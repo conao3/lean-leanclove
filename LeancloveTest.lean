@@ -342,3 +342,78 @@ open Leanclove
 #guard Leanclove.some (fun n => if n > 1 then some n else none) [1, 2, 3] == some 2
 
 end OpenNamespace
+
+namespace Leanclove.Test
+
+#guard Str.trim "" == ""
+#guard Str.trim " \t λ  x\r\n" == "λ  x"
+#guard Str.blank? ""
+#guard Str.blank? "\t\n\r　"
+#guard !Str.blank? " x "
+#guard !Str.blank? "\u00a0"
+#guard Str.split "" "," == [""]
+#guard Str.split ",a,,b,," "," == ["", "a", "", "b"]
+#guard Str.split ",," "," == []
+#guard Str.split "α..β" ".." == ["α", "β"]
+#guard Str.split "αβ" "" == ["α", "β"]
+#guard Str.join "," [] == ""
+#guard Str.join "::" ["a", "", "b"] == "a::::b"
+#guard Str.replace "aaaaa" "aa" "b" == "bba"
+#guard Str.replace "a.a." "." "$" == "a$a$"
+#guard Str.replace "αβ" "" "-" == "-α-β-"
+#guard Str.replace "" "" "x" == "x"
+#guard Str.upper "az-π" == "AZ-π"
+#guard Str.lower "AZ-π" == "az-π"
+
+example (s : String) (h : Str.blank? s) : Str.trim s = "" := Str.trim_of_blank h
+
+section
+open Std (HashSet)
+open scoped Std.HashSet
+
+private def leftSet := HashSet.ofList [1, 1, 2]
+private def rightSet := HashSet.ofList [2, 3]
+
+#guard Set.union leftSet rightSet == HashSet.ofList [3, 2, 1]
+#guard Set.intersection leftSet rightSet == HashSet.ofList [2]
+#guard Set.difference leftSet rightSet == HashSet.ofList [1]
+#guard Set.difference leftSet leftSet == ∅
+#guard Set.intersection leftSet ∅ == ∅
+#guard Set.union ∅ leftSet == leftSet
+#guard Set.subset? ∅ leftSet
+#guard Set.subset? leftSet (Set.union leftSet rightSet)
+#guard !Set.subset? leftSet rightSet
+#guard Set.conj leftSet 2 == leftSet
+#guard Set.conj leftSet 3 == Set.union leftSet rightSet
+#guard Set.disj leftSet 7 == leftSet
+#guard Set.disj leftSet 1 == HashSet.ofList [2]
+#guard leftSet.size == 2
+
+example (a b : HashSet Nat) :
+    Set.union (Set.difference a b) (Set.intersection a b) ~m a :=
+  Set.difference_union_intersection a b
+
+end
+
+private def positives : Transducer Nat Nat :=
+  Transducer.comp (Transducer.filter (· > 0))
+    (Transducer.comp Transducer.dedupe (Transducer.take 3))
+
+#guard Transducer.into [9] positives [] == [9]
+#guard Transducer.into [9] positives [1, 0, 1, 2, 2, 1, 3] == [9, 1, 2, 1]
+#guard Transducer.into [] positives [1, 1, 0] == [1]
+#guard Transducer.into [] (Transducer.take 0) [1, 2] == []
+#guard Transducer.into [] (Transducer.comp (Transducer.take 2) positives) [0, 1, 2] == [1]
+#guard Transducer.into [] (Transducer.map String.length) ["α", "ab"] == [1, 2]
+#guard Transducer.transduce positives (· + ·) 10 [0, 0] == 10
+#guard Transducer.transduce positives (· + ·) 10 [1, 1, 2, 3, 4] == 16
+#guard Transducer.transduce Transducer.dedupe (fun n _ => n + 1) 0 (List.range 100000) == 100000
+
+example (xs : List Nat) (f : Nat → String) (p : String → Bool) (n : Nat) :
+    Transducer.into [] (Transducer.comp (Transducer.map f)
+      (Transducer.comp (Transducer.filter p)
+        (Transducer.comp Transducer.dedupe (Transducer.take n)))) xs =
+      (dedupe ((xs.map f).filter p)).take n := by
+  simp [Transducer.into_eq_append]
+
+end Leanclove.Test

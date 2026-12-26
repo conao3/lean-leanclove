@@ -527,6 +527,10 @@ private theorem eraseRepsBy_loop_eq [BEq α] (prev : α) (xs acc : List α) :
 theorem dedupe_eq_nil_iff [BEq α] (xs : List α) : dedupe xs = [] ↔ xs = [] := by
   cases xs <;> simp [dedupe]
 
+theorem dedupe_cons_cons [BEq α] (x y : α) (xs : List α) :
+    dedupe (x :: y :: xs) = if x == y then dedupe (x :: xs) else x :: dedupe (y :: xs) := by
+  cases h : x == y <;> simp [dedupe, dedupeAfter, h]
+
 private theorem mem_cons_dedupeAfter [BEq α] [LawfulBEq α] (prev x : α) (xs : List α) :
     x ∈ prev :: dedupeAfter prev xs ↔ x ∈ prev :: xs := by
   induction xs generalizing prev with

@@ -92,11 +92,27 @@ Call functions qualified (`Leanclove.frequencies`), open selected names (`open L
 | Finite generators | `iterate`, `repeat`, `range` | Exact lengths and element-by-index characterization |
 | Maps and aggregations | `get`, `assoc`, `dissoc`, `update`, `merge`, `selectKeys`, `zipmap`, `groupBy`, `frequencies` | Same-key and cross-key lookup laws, stored-key laws for `selectKeys` and `update`, equivalence of `update` with lookup then `assoc`, group and frequency presence/absence and total count sum |
 | Function helpers | `identity`, `constantly`, `comp`, `partial`, `complement`, `fnil`, `juxt` | Pointwise application, composition associativity and identity, double complement, `Option` fallback, and `juxt` indexing |
+| Strings (`Str`) | `trim`, `blank?`, `split`, `join`, `replace`, `upper`, `lower` | Whitespace classification, trimming blank strings, trailing field removal, intercalation and character mapping |
+| Persistent sets (`Set`) | `conj`, `disj`, `union`, `intersection`, `difference`, `subset?` | Membership, inclusion transitivity, commutativity, associativity and reconstruction from difference and intersection |
+| Transducers (`Transducer`) | `map`, `filter`, `take`, `dedupe`, `comp`, `transduce`, `into` | Equivalence to eager pipelines for arbitrary folds and list collection |
+
+Transducers compose in input order. Each reduction has fresh state, stops when a stage reaches its limit, and avoids intermediate lists.
+
+```lean
+open Leanclove
+
+#eval Str.split (Str.trim " a,,b, ") ","  -- ["a", "", "b"]
+#eval Set.subset? (Std.HashSet.ofList [1]) (Std.HashSet.ofList [1, 2])  -- true
+#eval Transducer.into [] (Transducer.comp Transducer.dedupe (Transducer.take 3))
+  [1, 1, 2, 1, 3]  -- [1, 2, 1]
+```
 
 ## Differences from Clojure
 
-- **Modules and naming**: `Leanclove` re-exports `Leanclove.Seq`, `Leanclove.Map`, and `Leanclove.Function`. Clojure kebab-case names map to camelCase (`take-while` to `takeWhile`, `partition-all` to `partitionAll`, `select-keys` to `selectKeys`, `not-any?` to `notAny?`).
-- **Eager, typed evaluation**: Functions operate eagerly on finite `List α`, `Option α`, and `Std.HashMap κ α` values, and predicates return `Bool`.
+- **Modules and naming**: `Leanclove` re-exports `Leanclove.Seq`, `Leanclove.Map`, `Leanclove.Function`, `Leanclove.Str`, `Leanclove.Set`, and `Leanclove.Transducer`. Clojure kebab-case names map to camelCase (`take-while` to `takeWhile`, `partition-all` to `partitionAll`, `select-keys` to `selectKeys`, `not-any?` to `notAny?`).
+- Strings use literal separators and patterns. Split discards trailing empty fields and preserves empty input as a single field. An empty separator splits into Unicode scalars. Case conversion is ASCII-only.
+- Set operations use `Std.HashSet`. The algebraic laws compare sets by membership under lawful Boolean equality.
+- Transducers consume finite lists. `into` appends outputs in order to its initial list. Predicates return `Bool`.
 - **Absence and `Option` callbacks**: `first`, `next`, `last`, `nth`, and `get` return `Option` (`nth` and `get` take no default-value argument, and out-of-range `nth` returns `none`). `keep`, `keepIndexed`, and `some` accept `Option`-valued callbacks and keep `Option.some false` as a present result.
 - **Fixed arities and list order**: `conj` prepends to lists. `assoc` and `dissoc` handle a single key, `concat`, `interleave`, and `merge` take two arguments (`merge` prefers the right map), and `update` passes the existing entry as `Option α`. `comp` composes two unary functions, `partial` fixes one argument of a binary function, and `juxt` accepts a homogeneous `List (α → β)`.
 - **Counts, chunks, and pairing**: `take`, `drop`, `splitAt`, `partition`, `partitionAll`, `iterate`, `repeat`, and `range` take `Nat` counts. `splitAt n xs` returns `(xs, [])` when `n` exceeds `xs.length`, and `splitWith p xs` splits before the first element failing `p`. `partition` and `partitionAll` produce non-overlapping chunks without `step` or `pad` overloads and return `[]` for size `0` (`partition` drops a short trailing chunk; `partitionAll` keeps it). `interleave` and `zipmap` stop at the shorter list, with `zipmap` keeping the last value on duplicate keys. `range n` starts at `0`, `iterate n f seed` starts at `seed`, and `reductions` requires an explicit `init`.
